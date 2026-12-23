@@ -89,18 +89,18 @@ export function SlotModal({
       aria-labelledby="slot-modal-title"
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
     >
-      <div className="w-full max-w-md rounded-t-2xl border border-slate-700/90 bg-[#0E1520] p-5 shadow-2xl sm:rounded-2xl sm:p-6">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3.5">
+      <div className="osm-card w-full max-w-md rounded-b-none p-5 sm:rounded-xl sm:p-6">
+        <div className="flex items-center justify-between border-b border-[#3589B8]/35 pb-3.5">
           <div>
             <h2
               id="slot-modal-title"
-              className="text-base font-bold text-slate-100"
+              className="osm-card-gold-title text-xl"
             >
               {editingSlot
                 ? `Editar Slot ${editingSlot.slotNumber}`
                 : `Novo Clube — Slot ${defaultSlotNumber ?? ""}`}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-400">
+            <p className="mt-0.5 text-xs text-sky-200/75">
               Configura os dados base do clube no OSM.
             </p>
           </div>
@@ -108,7 +108,7 @@ export function SlotModal({
             type="button"
             onClick={onClose}
             aria-label="Fechar modal"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+            className="rounded-lg p-1.5 text-sky-200 hover:bg-white/10 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -116,7 +116,7 @@ export function SlotModal({
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           {formError && (
-            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+            <div className="rounded-lg border border-rose-400/50 bg-rose-950/60 px-3 py-2 text-xs text-rose-100">
               {formError}
             </div>
           )}
@@ -124,7 +124,7 @@ export function SlotModal({
           <div>
             <label
               htmlFor="clubName"
-              className="block text-xs font-medium text-slate-300"
+              className="block font-display text-xs font-bold tracking-wider text-sky-200 uppercase"
             >
               Nome do Clube
             </label>
@@ -133,17 +133,17 @@ export function SlotModal({
               name="clubName"
               type="text"
               required
-              placeholder="ex: SL Benfica, Arsenal FC"
+              placeholder="ex: SL Benfica, Arsenal FC, Cagliari"
               value={clubName}
               onChange={(e) => setClubName(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#090D14] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none"
+              className="osm-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm placeholder:text-slate-500"
             />
           </div>
 
           <div>
             <label
               htmlFor="league"
-              className="block text-xs font-medium text-slate-300"
+              className="block font-display text-xs font-bold tracking-wider text-sky-200 uppercase"
             >
               Liga
             </label>
@@ -152,17 +152,17 @@ export function SlotModal({
               name="league"
               type="text"
               required
-              placeholder="ex: Liga Portugal, Premier League"
+              placeholder="ex: Liga Portugal, Serie A, Premier League"
               value={league}
               onChange={(e) => setLeague(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#090D14] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none"
+              className="osm-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 text-sm placeholder:text-slate-500"
             />
           </div>
 
           <div>
             <label
               htmlFor="objective"
-              className="block text-xs font-medium text-slate-300"
+              className="block font-display text-xs font-bold tracking-wider text-sky-200 uppercase"
             >
               Objetivo da Direção
             </label>
@@ -172,10 +172,10 @@ export function SlotModal({
                   key={preset}
                   type="button"
                   onClick={() => setObjective(preset)}
-                  className={`rounded-lg border px-2.5 py-1 font-mono-tabular text-xs font-semibold transition ${
+                  className={`rounded-lg px-2.5 py-1 font-display text-xs font-bold tracking-wider transition ${
                     objective === preset
-                      ? "border-emerald-500 bg-emerald-500/15 text-emerald-300"
-                      : "border-slate-700 bg-[#090D14] text-slate-400 hover:border-slate-600 hover:text-slate-200"
+                      ? "osm-pill-amber"
+                      : "border border-[#3589B8]/40 bg-[#051B2D]/85 text-sky-200 hover:border-[#20B0FA]"
                   }`}
                 >
                   {preset}
@@ -190,7 +190,7 @@ export function SlotModal({
               placeholder="ex: 1º, 4º, Top 6"
               value={objective}
               onChange={(e) => setObjective(e.target.value)}
-              className="mt-2 w-full rounded-xl border border-slate-700 bg-[#090D14] px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none"
+              className="osm-input mt-2 w-full rounded-xl px-3.5 py-2 text-sm placeholder:text-slate-500"
             />
           </div>
 
@@ -198,7 +198,7 @@ export function SlotModal({
             <div>
               <label
                 htmlFor="squadValue"
-                className="block text-xs font-medium text-slate-300"
+                className="block font-display text-xs font-bold tracking-wider text-sky-200 uppercase"
               >
                 Valor Plantel (M€)
               </label>
@@ -212,14 +212,14 @@ export function SlotModal({
                 placeholder="420.5"
                 value={squadValue}
                 onChange={(e) => setSquadValue(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#090D14] px-3.5 py-2.5 font-mono-tabular text-sm text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none"
+                className="osm-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 font-mono-tabular text-sm placeholder:text-slate-500"
               />
             </div>
 
             <div>
               <label
                 htmlFor="simulationTime"
-                className="block text-xs font-medium text-slate-300"
+                className="block font-display text-xs font-bold tracking-wider text-sky-200 uppercase"
               >
                 Hora Simulação
               </label>
@@ -230,7 +230,7 @@ export function SlotModal({
                 required
                 value={simulationTime}
                 onChange={(e) => setSimulationTime(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#090D14] px-3.5 py-2.5 font-mono-tabular text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
+                className="osm-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 font-mono-tabular text-sm"
               />
             </div>
           </div>
@@ -239,14 +239,14 @@ export function SlotModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-700 bg-transparent px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800"
+              className="rounded-xl border border-[#3589B8]/45 bg-[#051B2D]/80 px-4 py-2 font-display text-xs font-bold tracking-wider text-sky-200 uppercase hover:bg-white/10"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+              className="osm-pill-amber rounded-xl px-5 py-2 font-display text-sm font-extrabold tracking-wider uppercase transition disabled:opacity-50"
             >
               {submitting
                 ? "A guardar..."

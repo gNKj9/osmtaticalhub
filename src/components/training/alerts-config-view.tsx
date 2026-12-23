@@ -137,14 +137,14 @@ export function AlertsConfigView({
       {feedback && (
         <div
           data-testid="alerts-feedback"
-          className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-xs ${
+          className={`osm-card flex items-start gap-2 px-4 py-3 text-xs ${
             feedback.type === "ok"
-              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-              : "border-rose-500/40 bg-rose-500/10 text-rose-200"
+              ? "border-[#4CC827]/60 text-[#9CF881]"
+              : "border-rose-400/60 text-rose-100"
           }`}
         >
           {feedback.type === "ok" ? (
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4CC827]" />
           ) : (
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
           )}
@@ -153,11 +153,11 @@ export function AlertsConfigView({
       )}
 
       {/* Lead Time Config */}
-      <section className="rounded-2xl border border-slate-800/90 bg-[#0D141F] p-4 sm:p-5">
-        <h3 className="text-sm font-bold text-slate-100">
+      <section className="osm-card p-4 sm:p-5">
+        <h3 className="osm-card-gold-title text-base">
           Antecedência do Alerta (A Terminar Brevemente)
         </h3>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-1 text-xs text-sky-200/80">
           Define quantos minutos antes do fim de cada sessão o setor muda para
           estado âmbar e dispara notificação.
         </p>
@@ -170,10 +170,10 @@ export function AlertsConfigView({
                 key={mins}
                 type="button"
                 onClick={() => void onUpdateConfig({ alertLeadMinutes: mins })}
-                className={`rounded-xl border px-4 py-2 font-mono-tabular text-xs font-bold transition ${
+                className={`rounded-xl px-4 py-2 font-display text-sm font-extrabold tracking-wider font-mono-tabular uppercase transition ${
                   selected
-                    ? "border-emerald-500 bg-emerald-500/15 text-emerald-300"
-                    : "border-slate-800 bg-[#090F17] text-slate-400 hover:border-slate-700"
+                    ? "osm-pill-amber"
+                    : "osm-card-inset text-sky-100/80 hover:border-[#20B0FA]"
                 }`}
               >
                 {mins} min antes
@@ -185,19 +185,19 @@ export function AlertsConfigView({
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Browser Web Notifications */}
-        <section className="space-y-4 rounded-2xl border border-slate-800/90 bg-[#0D141F] p-4 sm:p-5">
+        <section className="osm-card space-y-4 p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-emerald-400">
+              <span className="osm-pill-cyan flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
                 <Bell className="h-4 w-4" />
               </span>
               <div>
-                <h3 className="text-sm font-bold text-slate-100">
+                <h3 className="osm-card-gold-title text-base">
                   Notificações Web (Browser)
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-sky-200/80">
                   Estado:{" "}
-                  <span className="font-mono-tabular font-semibold text-slate-200">
+                  <span className="font-mono-tabular font-bold text-white">
                     {browserPermission === "granted"
                       ? "Autorizado"
                       : browserPermission === "denied"
@@ -222,12 +222,12 @@ export function AlertsConfigView({
               }
               className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition ${
                 config.browserAlertsEnabled
-                  ? "border-emerald-400 bg-emerald-500"
-                  : "border-slate-700 bg-slate-800"
+                  ? "border-[#7EF55B] bg-[#4CC827]"
+                  : "border-[#3589B8]/50 bg-[#051828]"
               }`}
             >
               <span
-                className={`inline-block h-4 w-4 rounded-full bg-slate-950 transition-transform ${
+                className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
                   config.browserAlertsEnabled
                     ? "translate-x-5"
                     : "translate-x-1"
@@ -240,7 +240,7 @@ export function AlertsConfigView({
             type="button"
             onClick={() => void handleTestBrowserNotification()}
             data-testid="test-web-notification"
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/12 px-4 py-2 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/20"
+            className="osm-pill-cyan inline-flex items-center gap-2 rounded-xl px-4 py-2 font-display text-xs font-extrabold tracking-wider uppercase"
           >
             <Bell className="h-3.5 w-3.5" />
             <span>Testar Notificação Web</span>
@@ -248,24 +248,24 @@ export function AlertsConfigView({
         </section>
 
         {/* Telegram Alerts */}
-        <section className="space-y-4 rounded-2xl border border-slate-800/90 bg-[#0D141F] p-4 sm:p-5">
+        <section className="osm-card space-y-4 p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-500/35 bg-sky-500/10 text-sky-400">
+              <span className="osm-pill-amber flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
                 <Send className="h-4 w-4" />
               </span>
               <div>
-                <h3 className="text-sm font-bold text-slate-100">
+                <h3 className="osm-card-gold-title text-base">
                   Alertas Telegram (Opcional)
                 </h3>
                 <p className="mt-0.5 flex items-center gap-1 text-xs">
                   {telegramTokenConfigured ? (
-                    <span className="inline-flex items-center gap-1 text-emerald-400">
+                    <span className="inline-flex items-center gap-1 text-[#9CF881]">
                       <ShieldCheck className="h-3.5 w-3.5" />
                       TELEGRAM_BOT_TOKEN detetado no servidor
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-amber-300">
+                    <span className="inline-flex items-center gap-1 text-amber-200">
                       <AlertTriangle className="h-3.5 w-3.5" />
                       TELEGRAM_BOT_TOKEN não definido no .env
                     </span>
@@ -286,12 +286,12 @@ export function AlertsConfigView({
               }
               className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition ${
                 config.telegramAlertsEnabled
-                  ? "border-sky-400 bg-sky-500"
-                  : "border-slate-700 bg-slate-800"
+                  ? "border-sky-300 bg-[#20B0FA]"
+                  : "border-[#3589B8]/50 bg-[#051828]"
               }`}
             >
               <span
-                className={`inline-block h-4 w-4 rounded-full bg-slate-950 transition-transform ${
+                className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
                   config.telegramAlertsEnabled
                     ? "translate-x-5"
                     : "translate-x-1"
@@ -304,7 +304,7 @@ export function AlertsConfigView({
             <div>
               <label
                 htmlFor="telegram-chat-id"
-                className="block text-xs font-medium text-slate-300"
+                className="block font-display text-xs font-bold tracking-wider text-sky-200 uppercase"
               >
                 Telegram Chat ID
               </label>
@@ -314,14 +314,14 @@ export function AlertsConfigView({
                 placeholder="ex: 123456789"
                 value={chatId}
                 onChange={(e) => setChatId(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#090F17] px-3.5 py-2 font-mono-tabular text-xs text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none"
+                className="osm-input mt-1.5 w-full rounded-xl px-3.5 py-2 font-mono-tabular text-xs placeholder:text-slate-500"
               />
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1 text-[11px] text-sky-200/70">
                 O token do bot nunca é guardado na base de dados — define{" "}
-                <code className="font-mono-tabular text-slate-400">
+                <code className="font-mono-tabular text-white">
                   TELEGRAM_BOT_TOKEN
                 </code>{" "}
-                no ficheiro <code className="font-mono-tabular">.env</code>.
+                no ambiente do servidor.
               </p>
             </div>
 
@@ -329,7 +329,7 @@ export function AlertsConfigView({
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+                className="osm-pill-amber rounded-xl px-4 py-2 font-display text-xs font-extrabold tracking-wider uppercase disabled:opacity-50"
               >
                 {saving ? "A guardar..." : "Guardar Chat ID"}
               </button>
@@ -338,7 +338,7 @@ export function AlertsConfigView({
                 disabled={testingTelegram}
                 onClick={() => void handleTestTelegram()}
                 data-testid="test-telegram-alert"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/12 px-3.5 py-2 text-xs font-bold text-sky-300 transition hover:bg-sky-500/20 disabled:opacity-50"
+                className="osm-pill-cyan inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-display text-xs font-extrabold tracking-wider uppercase disabled:opacity-50"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>

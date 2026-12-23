@@ -2,7 +2,8 @@
 
 import { Suspense, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, Crosshair, Lock } from "lucide-react";
+import { AlertTriangle, Lock } from "lucide-react";
+import { OsmHubLogo } from "@/components/ui/osm-icons";
 
 function LoginForm() {
   const router = useRouter();
@@ -49,17 +50,18 @@ function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#090D12] px-4 py-10 text-slate-100">
-      <div className="w-full max-w-sm rounded-2xl border border-slate-800/90 bg-[#0D141F] p-6 shadow-2xl shadow-black/50 sm:p-7">
-        <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/12 text-emerald-400">
-            <Crosshair className="h-6 w-6" />
-          </div>
-          <h1 className="mt-4 text-lg font-bold tracking-tight text-slate-100">
-            OSM Tactical Hub
-          </h1>
-          <p className="mt-1 font-mono-tabular text-[11px] tracking-widest text-emerald-400/90 uppercase">
+    <div className="flex min-h-screen flex-col items-center justify-center px-4 py-10 text-slate-100">
+      <div className="mb-5 flex flex-col items-center">
+        <OsmHubLogo size="lg" />
+      </div>
+
+      <div className="osm-card w-full max-w-sm p-6 sm:p-7">
+        <div className="text-center">
+          <h1 className="osm-card-gold-title text-2xl">
             Acesso Pessoal Restrito
+          </h1>
+          <p className="mt-1 text-xs text-sky-100/75">
+            Introduz o teu PIN para entrar no centro tático.
           </p>
         </div>
 
@@ -67,7 +69,7 @@ function LoginForm() {
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-200"
+              className="flex items-start gap-2 rounded-xl border border-rose-400/50 bg-rose-950/60 px-3 py-2.5 text-xs text-rose-100"
             >
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
               <span>{error}</span>
@@ -77,12 +79,12 @@ function LoginForm() {
           <div>
             <label
               htmlFor="access-pin"
-              className="block text-xs font-semibold tracking-wide text-slate-300 uppercase"
+              className="block font-display text-xs font-bold tracking-wider text-sky-200 uppercase"
             >
               PIN de Acesso
             </label>
             <div className="relative mt-2">
-              <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-sky-300/70" />
               <input
                 id="access-pin"
                 name="pin"
@@ -94,7 +96,7 @@ function LoginForm() {
                 placeholder="••••••"
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-[#090F17] py-3 pr-4 pl-10 font-mono-tabular text-base tracking-[0.25em] text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none"
+                className="osm-input w-full rounded-xl py-3 pr-4 pl-10 font-display text-lg font-bold tracking-[0.3em] placeholder:text-slate-500"
               />
             </div>
           </div>
@@ -102,14 +104,14 @@ function LoginForm() {
           <button
             type="submit"
             disabled={submitting || pin.trim().length === 0}
-            className="flex w-full items-center justify-center rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/15 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="osm-pill-amber flex w-full items-center justify-center rounded-xl px-4 py-3 font-display text-base font-extrabold tracking-wider uppercase transition disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? "A verificar..." : "Entrar"}
           </button>
         </form>
 
-        <p className="mt-5 text-center text-[11px] text-slate-500">
-          Sessão segura assinada por 30 dias (cookie HttpOnly).
+        <p className="mt-5 text-center text-[11px] text-sky-200/60">
+          Sessão encriptada válida por 30 dias (HttpOnly).
         </p>
       </div>
     </div>
@@ -120,7 +122,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#090D12] text-xs text-slate-500">
+        <div className="flex min-h-screen items-center justify-center text-xs text-sky-200/70">
           A carregar...
         </div>
       }

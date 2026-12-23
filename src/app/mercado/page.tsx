@@ -1,13 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Calculator,
-  CheckCircle2,
-  Compass,
-  Tag,
-  TrendingUp,
-} from "lucide-react";
+import { Calculator, CheckCircle2, Compass, Tag } from "lucide-react";
 import { useSlots } from "@/context/slot-context";
 import type { TransferTradeDTO } from "@/lib/transfer-validation";
 import { FlipCalculatorView } from "@/components/market/flip-calculator-view";
@@ -17,6 +11,7 @@ import {
   ListTransferModal,
   type TransferDraft,
 } from "@/components/market/list-transfer-modal";
+import { TransferArrowBadge } from "@/components/ui/osm-icons";
 
 type MarketSubView = "calculator" | "list" | "scout";
 
@@ -82,32 +77,38 @@ export default function MercadoPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header + Sub-Navigation */}
-      <section className="space-y-4 rounded-2xl border border-slate-800/90 bg-[#0D141F] p-4 sm:p-5">
-        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-          <div>
-            <div className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-emerald-400" />
-              <span className="font-mono-tabular text-xs font-semibold tracking-wider text-emerald-400 uppercase">
+      {/* Broadcast Header + Pills + 3 Sub-Tabs */}
+      <section className="osm-card space-y-4 p-4 sm:p-5">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3">
+            <TransferArrowBadge className="h-10 w-10" />
+            <div>
+              <span className="osm-card-gold-title text-xs">
                 Assistente de Mercado OSM
               </span>
+              <h2 className="font-display text-2xl leading-tight font-extrabold tracking-wide text-white uppercase">
+                Flipping & Olheiro
+              </h2>
             </div>
-            <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-100 sm:text-xl">
-              Flipping & Olheiro
-              {activeSlot ? (
-                <span className="ml-2 text-sm font-medium text-slate-400">
-                  — {activeSlot.clubName} ({activeSlotListedCount}/4 em venda)
-                </span>
-              ) : null}
-            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="osm-pill-amber rounded-full px-3 py-1 font-display text-xs font-extrabold tracking-wider font-mono-tabular uppercase">
+              Lista: {activeSlotListedCount}/4
+            </span>
+            {activeSlot && (
+              <span className="osm-pill-cyan rounded-full px-3 py-1 font-display text-xs font-extrabold tracking-wider font-mono-tabular uppercase">
+                {activeSlot.clubName} · {activeSlot.squadValue.toFixed(1)}M€
+              </span>
+            )}
           </div>
         </div>
 
-        {/* 3-Tab Sub-Navigation (mobile-safe without truncation) */}
+        {/* 3-Tab Glossy Sub-Navigation */}
         <div
           role="tablist"
           aria-label="Vistas do Mercado"
-          className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-800 bg-[#090F17] p-1"
+          className="osm-card-inset grid grid-cols-3 gap-1.5 rounded-xl p-1"
         >
           <button
             type="button"
@@ -115,10 +116,10 @@ export default function MercadoPage() {
             aria-selected={subView === "calculator"}
             data-testid="market-subtab-calculator"
             onClick={() => setSubView("calculator")}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-[11px] font-semibold transition sm:flex-row sm:gap-1.5 sm:px-2 sm:text-xs ${
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 font-display text-xs font-extrabold tracking-wider uppercase transition sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm ${
               subView === "calculator"
-                ? "bg-emerald-500 text-slate-950 shadow"
-                : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
+                ? "osm-pill-amber"
+                : "text-sky-100/75 hover:bg-white/5 hover:text-white"
             }`}
           >
             <Calculator className="h-3.5 w-3.5 shrink-0" />
@@ -131,33 +132,21 @@ export default function MercadoPage() {
             aria-selected={subView === "list"}
             data-testid="market-subtab-list"
             onClick={() => setSubView("list")}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-[11px] font-semibold transition sm:flex-row sm:gap-1.5 sm:px-2 sm:text-xs ${
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 font-display text-xs font-extrabold tracking-wider uppercase transition sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm ${
               subView === "list"
-                ? "bg-emerald-500 text-slate-950 shadow"
-                : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
+                ? "osm-pill-amber"
+                : "text-sky-100/75 hover:bg-white/5 hover:text-white"
             }`}
           >
             <span className="flex items-center gap-1">
               <Tag className="h-3.5 w-3.5 shrink-0" />
-              <span
-                className={`shrink-0 rounded-full px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold sm:hidden ${
-                  subView === "list"
-                    ? "bg-slate-950/20 text-slate-950"
-                    : "bg-emerald-500/20 text-emerald-300"
-                }`}
-              >
+              <span className="rounded-full bg-[#051828]/80 px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-[#F5B82E] sm:hidden">
                 {activeSlotListedCount}/4
               </span>
             </span>
             <span className="truncate sm:hidden">Lista</span>
             <span className="hidden truncate sm:inline">Lista & Lucros</span>
-            <span
-              className={`hidden shrink-0 rounded-full px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold sm:inline-block ${
-                subView === "list"
-                  ? "bg-slate-950/20 text-slate-950"
-                  : "bg-emerald-500/20 text-emerald-300"
-              }`}
-            >
+            <span className="hidden rounded-full bg-[#051828]/80 px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-[#F5B82E] sm:inline-block">
               {activeSlotListedCount}/4
             </span>
           </button>
@@ -168,10 +157,10 @@ export default function MercadoPage() {
             aria-selected={subView === "scout"}
             data-testid="market-subtab-scout"
             onClick={() => setSubView("scout")}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-[11px] font-semibold transition sm:flex-row sm:gap-1.5 sm:px-2 sm:text-xs ${
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 font-display text-xs font-extrabold tracking-wider uppercase transition sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm ${
               subView === "scout"
-                ? "bg-emerald-500 text-slate-950 shadow"
-                : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
+                ? "osm-pill-amber"
+                : "text-sky-100/75 hover:bg-white/5 hover:text-white"
             }`}
           >
             <Compass className="h-3.5 w-3.5 shrink-0" />
@@ -184,10 +173,10 @@ export default function MercadoPage() {
       {notice && (
         <div
           data-testid="transfer-saved-notice"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200"
+          className="osm-card flex flex-wrap items-center justify-between gap-2 border-[#4CC827]/60 px-4 py-3 text-xs text-white"
         >
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#4CC827]" />
             <span>{notice}</span>
           </span>
           <div className="flex items-center gap-2">
@@ -198,7 +187,7 @@ export default function MercadoPage() {
                   setNotice(null);
                   setSubView("list");
                 }}
-                className="rounded-lg bg-emerald-500 px-3 py-1 font-bold text-slate-950 hover:bg-emerald-400"
+                className="osm-pill-green rounded-lg px-3 py-1 font-display text-xs font-extrabold tracking-wider uppercase"
               >
                 Ver Lista & Lucros
               </button>
@@ -206,7 +195,7 @@ export default function MercadoPage() {
             <button
               type="button"
               onClick={() => setNotice(null)}
-              className="text-slate-400 hover:text-slate-200"
+              className="text-sky-200/80 hover:text-white"
             >
               Fechar
             </button>

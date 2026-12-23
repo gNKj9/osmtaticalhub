@@ -1,58 +1,244 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-sans), "Barlow", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-display), "Barlow Condensed", "Barlow", sans-serif;
+}
+
 :root {
   color-scheme: dark;
-  --bg-canvas: #090d12;
-  --bg-surface: #0f1620;
-  --bg-elevated: #16202e;
-  --border-subtle: #1e2a3b;
-  --border-strong: #2c3e55;
-  --accent-emerald: #10b981;
-  --accent-emerald-glow: rgba(16, 185, 129, 0.16);
+  --osm-navy-top: rgba(14, 63, 94, 0.9);
+  --osm-navy-bottom: rgba(6, 35, 56, 0.95);
+  --osm-border: rgba(53, 137, 184, 0.55);
+  --osm-gold: #f5b82e;
+  --osm-amber-top: #ffb020;
+  --osm-amber-bottom: #e68a00;
+  --osm-cyan-top: #20b0fa;
+  --osm-cyan-bottom: #0e7fc8;
+  --osm-green: #4cc827;
 }
 
 html,
 body {
-  background-color: var(--bg-canvas);
+  background-color: #051828;
   color: #f1f5f9;
-  font-family:
-    "Inter",
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+  font-family: var(--font-sans), "Barlow", -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
 
+.font-display {
+  font-family: var(--font-display), "Barlow Condensed", sans-serif;
+}
+
 .font-mono-tabular {
-  font-family:
-    "JetBrains Mono",
-    ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    Monaco,
-    Consolas,
-    monospace;
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom subtle dark scrollbar */
+/* Fixed Atmospheric Night Stadium Backdrop */
+.osm-stadium-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: #051828;
+}
+
+.osm-stadium-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  background-image:
+    radial-gradient(ellipse 68% 48% at 50% 62%, rgba(34, 155, 76, 0.34) 0%, rgba(11, 56, 78, 0.12) 55%, transparent 80%),
+    radial-gradient(ellipse 38% 42% at 10% 35%, rgba(215, 54, 48, 0.28) 0%, transparent 70%),
+    radial-gradient(ellipse 38% 42% at 90% 35%, rgba(245, 166, 35, 0.28) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 34% at 50% 6%, rgba(45, 168, 232, 0.26) 0%, transparent 72%),
+    url("/images/stadium-bg.svg"),
+    linear-gradient(180deg, #041322 0%, #092840 46%, #0c3b2c 76%, #061c1a 100%);
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  filter: blur(2px) saturate(1.08);
+  transform: scale(1.03);
+}
+
+.osm-stadium-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 72% at 50% 44%, rgba(5, 24, 40, 0.28) 0%, rgba(3, 15, 27, 0.78) 100%),
+    linear-gradient(180deg, rgba(4, 18, 32, 0.56) 0%, rgba(4, 20, 34, 0.26) 38%, rgba(4, 17, 29, 0.72) 100%);
+}
+
+/* Broadcast Navy Glass Panel */
+.osm-card {
+  background: linear-gradient(180deg, rgba(14, 63, 94, 0.9) 0%, rgba(6, 35, 56, 0.95) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(53, 137, 184, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 10px 28px rgba(0, 0, 0, 0.45);
+  border-radius: 0.75rem;
+}
+
+.osm-card-inset {
+  background: rgba(5, 24, 39, 0.72);
+  border: 1px solid rgba(53, 137, 184, 0.3);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.osm-card-gold-title {
+  color: #f5b82e;
+  font-family: var(--font-display), "Barlow Condensed", sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+/* Glossy Broadcast Pills & CTAs */
+.osm-pill-amber {
+  background: linear-gradient(180deg, #f59e0b 0%, #d47300 100%);
+  border: 1px solid rgba(255, 224, 140, 0.58);
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.osm-pill-amber:hover {
+  background: linear-gradient(180deg, #ffb020 0%, #e07d00 100%);
+}
+
+.osm-pill-cyan {
+  background: linear-gradient(180deg, #20b0fa 0%, #0e7fc8 100%);
+  border: 1px solid rgba(152, 224, 255, 0.52);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    0 4px 12px rgba(0, 0, 0, 0.32);
+}
+
+.osm-pill-cyan:hover {
+  background: linear-gradient(180deg, #3ac0ff 0%, #1690de 100%);
+}
+
+.osm-pill-green {
+  background: linear-gradient(180deg, #57d631 0%, #34a017 100%);
+  border: 1px solid rgba(178, 245, 152, 0.5);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 4px 12px rgba(0, 0, 0, 0.32);
+}
+
+.osm-pill-green:hover {
+  background: linear-gradient(180deg, #68e442 0%, #3eb51e 100%);
+}
+
+/* Top Header Diagonal Marble/Ice Wings (Desktop) */
+.osm-header-wing-left {
+  background: linear-gradient(180deg, #eef3f7 0%, #cbd5df 100%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -2px 0 rgba(12, 46, 72, 0.25);
+}
+
+.osm-header-wing-right {
+  background: linear-gradient(180deg, #eef3f7 0%, #cbd5df 100%);
+  clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -2px 0 rgba(12, 46, 72, 0.25);
+}
+
+/* Progress Tracks & Bars */
+.osm-progress-track {
+  background: #061522;
+  border: 1px solid rgba(53, 137, 184, 0.38);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.osm-progress-bar-amber {
+  background: linear-gradient(90deg, #e68a00 0%, #ffc233 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.osm-progress-bar-cyan {
+  background: linear-gradient(90deg, #0e7fc8 0%, #38c4ff 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.osm-progress-bar-green {
+  background: linear-gradient(90deg, #2e9a14 0%, #64df3e 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+/* Card Corner Notification Dot */
+.osm-badge-alert {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #4cc827;
+  border: 2.5px solid #062338;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+.osm-badge-alert-danger {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #f43f5e;
+  border: 2.5px solid #062338;
+  box-shadow: 0 2px 8px rgba(244, 63, 94, 0.65);
+}
+
+/* Glossy Form Inputs */
+.osm-input {
+  background: rgba(5, 21, 34, 0.88);
+  border: 1px solid rgba(53, 137, 184, 0.42);
+  color: #f8fafc;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.osm-input:focus {
+  border-color: #20b0fa;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.45),
+    0 0 0 2px rgba(32, 176, 250, 0.24);
+  outline: none;
+}
+
+/* Subtle Broadcast Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #090d12;
+  background: #051828;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e2a3b;
+  background: #1a5276;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #2b75a3;
 }

@@ -6,15 +6,15 @@ type Point = [number, number]; // x (0-100), y (0-140, bottom=GK, top=ST)
 
 const FORMATION_COORDS: Record<Formation, Point[]> = {
   "4-3-3A": [
-    [50, 126], // GK
-    [16, 102], [38, 106], [62, 106], [84, 102], // DEF
-    [28, 74], [72, 74], [50, 56], // MID (2 CM + 1 CAM)
-    [18, 30], [50, 22], [82, 30], // ATT
+    [50, 126],
+    [16, 102], [38, 106], [62, 106], [84, 102],
+    [28, 74], [72, 74], [50, 56],
+    [18, 30], [50, 22], [82, 30],
   ],
   "4-3-3B": [
     [50, 126],
     [16, 102], [38, 106], [62, 106], [84, 102],
-    [50, 84], [28, 64], [72, 64], // MID (1 CDM + 2 CM)
+    [50, 84], [28, 64], [72, 64],
     [18, 30], [50, 22], [82, 30],
   ],
   "4-4-2A": [
@@ -26,7 +26,7 @@ const FORMATION_COORDS: Record<Formation, Point[]> = {
   "4-4-2B": [
     [50, 126],
     [16, 104], [38, 107], [62, 107], [84, 104],
-    [50, 86], [24, 68], [76, 68], [50, 52], // Diamond
+    [50, 86], [24, 68], [76, 68], [50, 52],
     [36, 26], [64, 26],
   ],
   "4-5-1": [
@@ -100,82 +100,119 @@ export function PitchPreview({
   const points = FORMATION_COORDS[formation] ?? FORMATION_COORDS["4-3-3B"];
   const dotFill =
     accent === "emerald"
-      ? "#10B981"
+      ? "#20B0FA"
       : accent === "sky"
-        ? "#38BDF8"
-        : "#F59E0B";
+        ? "#38C4FF"
+        : "#FFB020";
 
   return (
-    <div className="relative flex flex-col items-center justify-center rounded-xl border border-slate-800 bg-[#081018] p-2.5">
+    <div className="relative flex flex-col items-center justify-center rounded-xl border border-[#3589B8]/55 bg-[#051B2D]/90 p-2.5 shadow-inner">
       <svg
         viewBox="0 0 100 140"
-        className="h-36 w-28 sm:h-40 sm:w-32"
+        className="h-40 w-30 rounded-lg sm:h-44 sm:w-34"
         role="img"
         aria-label={`Diagrama tático da formação ${formation}`}
       >
-        {/* Pitch boundary */}
+        <defs>
+          <linearGradient id="richPitch" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#1E8A3D" />
+            <stop offset="50%" stopColor="#167032" />
+            <stop offset="100%" stopColor="#0E4F24" />
+          </linearGradient>
+        </defs>
+
+        {/* Rich Emerald Grass Base */}
+        <rect x="2" y="2" width="96" height="136" rx="5" fill="url(#richPitch)" />
+
+        {/* Mowed Grass Stripes */}
+        {[0, 2, 4, 6].map((idx) => (
+          <rect
+            key={idx}
+            x="4"
+            y={6 + idx * 18}
+            width="92"
+            height="14"
+            fill="#FFFFFF"
+            fillOpacity="0.06"
+          />
+        ))}
+
+        {/* Crisp White Pitch Markings */}
         <rect
-          x="4"
-          y="4"
-          width="92"
-          height="132"
-          rx="4"
-          fill="#0B1620"
-          stroke="#1E2D3D"
-          strokeWidth="1.5"
+          x="5"
+          y="5"
+          width="90"
+          height="130"
+          rx="2"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeOpacity="0.78"
+          strokeWidth="1.4"
         />
-        {/* Halfway line */}
         <line
-          x1="4"
+          x1="5"
           y1="70"
-          x2="96"
+          x2="95"
           y2="70"
-          stroke="#1E2D3D"
-          strokeWidth="1.2"
+          stroke="#FFFFFF"
+          strokeOpacity="0.72"
+          strokeWidth="1.3"
         />
         <circle
           cx="50"
           cy="70"
-          r="11"
+          r="12"
           fill="none"
-          stroke="#1E2D3D"
-          strokeWidth="1.2"
+          stroke="#FFFFFF"
+          strokeOpacity="0.72"
+          strokeWidth="1.3"
         />
-        {/* Penalty boxes */}
+        <circle cx="50" cy="70" r="1.5" fill="#FFFFFF" fillOpacity="0.8" />
+
+        {/* Penalty Boxes */}
         <rect
-          x="24"
-          y="4"
-          width="52"
+          x="23"
+          y="5"
+          width="54"
           height="18"
           fill="none"
-          stroke="#1E2D3D"
-          strokeWidth="1.2"
+          stroke="#FFFFFF"
+          strokeOpacity="0.72"
+          strokeWidth="1.3"
         />
         <rect
-          x="24"
-          y="118"
-          width="52"
+          x="23"
+          y="117"
+          width="54"
           height="18"
           fill="none"
-          stroke="#1E2D3D"
-          strokeWidth="1.2"
+          stroke="#FFFFFF"
+          strokeOpacity="0.72"
+          strokeWidth="1.3"
         />
 
-        {/* Players */}
+        {/* Metallic Player Tokens */}
         {points.map(([x, y], idx) => (
           <g key={`${formation}-${idx}`}>
             <circle
               cx={x}
+              cy={y + 1.2}
+              r={4.7}
+              fill="#000000"
+              fillOpacity="0.35"
+            />
+            <circle
+              cx={x}
               cy={y}
-              r={idx === 0 ? 4.4 : 4.2}
-              fill={idx === 0 ? "#F59E0B" : dotFill}
-              stroke="#090D12"
-              strokeWidth="1.3"
+              r={idx === 0 ? 4.6 : 4.4}
+              fill={idx === 0 ? "#F5B82E" : dotFill}
+              stroke="#FFFFFF"
+              strokeWidth="1.4"
             />
           </g>
         ))}
       </svg>
-      <span className="mt-1 font-mono-tabular text-[11px] font-bold tracking-wider text-slate-300">
+      <span className="mt-1.5 font-display text-sm font-extrabold tracking-widest text-[#F5B82E] uppercase">
         {formation}
       </span>
     </div>

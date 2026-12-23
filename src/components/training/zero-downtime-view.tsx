@@ -29,6 +29,7 @@ import {
   SyncTrainingModal,
   type SyncModalContext,
 } from "@/components/training/sync-training-modal";
+import { ClubShield } from "@/components/ui/osm-icons";
 
 interface ZeroDowntimeViewProps {
   slots: SlotDTO[];
@@ -67,7 +68,6 @@ export function ZeroDowntimeView({
     null
   );
 
-  // 1-second live ticking clock
   useEffect(() => {
     const interval = setInterval(() => {
       setNow(new Date());
@@ -80,7 +80,6 @@ export function ZeroDowntimeView({
     return slots.filter((s) => s.id === activeSlot.id);
   }, [slots, activeSlot, showAllSlots]);
 
-  // Index ACTIVE sessions by slotId -> sector
   const activeBySlotSector = useMemo(() => {
     const map = new Map<string, TrainingSessionDTO>();
     for (const s of sessions) {
@@ -93,7 +92,6 @@ export function ZeroDowntimeView({
     return map;
   }, [sessions]);
 
-  // Top counters across visible slots
   const counters = useMemo(() => {
     let running = 0;
     let endingSoon = 0;
@@ -198,13 +196,13 @@ export function ZeroDowntimeView({
 
   if (slots.length === 0) {
     return (
-      <section className="rounded-2xl border border-dashed border-slate-800 bg-[#0B111A] p-8 text-center">
-        <p className="text-sm font-bold text-slate-200">
+      <section className="osm-card p-8 text-center">
+        <p className="osm-card-gold-title text-lg">
           Nenhum clube configurado nos Slots
         </p>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-sky-200/75">
           Cria pelo menos um slot em{" "}
-          <Link href="/slots" className="text-emerald-400 underline">
+          <Link href="/slots" className="font-bold text-[#38C4FF] underline">
             Slots
           </Link>{" "}
           com a hora diária da simulação para ativar o gestor Zero Downtime.
@@ -217,43 +215,34 @@ export function ZeroDowntimeView({
     <div className="space-y-5" data-testid="zero-downtime-view">
       {/* Top 3 KPI Counters */}
       <section className="grid grid-cols-3 gap-3">
-        <div
-          data-testid="kpi-active-trainings"
-          className="rounded-2xl border border-slate-800/90 bg-[#0D141F] p-3.5 sm:p-4"
-        >
-          <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-            <Timer className="h-3.5 w-3.5 text-emerald-400" />
+        <div data-testid="kpi-active-trainings" className="osm-card p-3.5 sm:p-4">
+          <span className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-[#F5B82E] uppercase">
+            <Timer className="h-3.5 w-3.5 text-[#4CC827]" />
             <span className="truncate">Treinos Ativos</span>
           </span>
-          <p className="mt-1.5 font-mono-tabular text-2xl font-extrabold text-emerald-400">
+          <p className="mt-1 font-display text-3xl font-extrabold text-[#4CC827] font-mono-tabular">
             {counters.running}
           </p>
         </div>
 
-        <div
-          data-testid="kpi-ending-soon"
-          className="rounded-2xl border border-slate-800/90 bg-[#0D141F] p-3.5 sm:p-4"
-        >
-          <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-            <Clock className="h-3.5 w-3.5 text-amber-400" />
+        <div data-testid="kpi-ending-soon" className="osm-card p-3.5 sm:p-4">
+          <span className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-[#F5B82E] uppercase">
+            <Clock className="h-3.5 w-3.5 text-[#FFB020]" />
             <span className="truncate">A Terminar</span>
           </span>
-          <p className="mt-1.5 font-mono-tabular text-2xl font-extrabold text-amber-300">
+          <p className="mt-1 font-display text-3xl font-extrabold text-[#FFB020] font-mono-tabular">
             {counters.endingSoon}
           </p>
         </div>
 
-        <div
-          data-testid="kpi-idle-sectors"
-          className="rounded-2xl border border-slate-800/90 bg-[#0D141F] p-3.5 sm:p-4"
-        >
-          <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+        <div data-testid="kpi-idle-sectors" className="osm-card p-3.5 sm:p-4">
+          <span className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-[#F5B82E] uppercase">
             <AlertTriangle className="h-3.5 w-3.5 text-rose-400" />
             <span className="truncate">Setores Parados</span>
           </span>
           <p
-            className={`mt-1.5 font-mono-tabular text-2xl font-extrabold ${
-              counters.idleOrExpired > 0 ? "text-rose-400" : "text-slate-100"
+            className={`mt-1 font-display text-3xl font-extrabold font-mono-tabular ${
+              counters.idleOrExpired > 0 ? "text-rose-400" : "text-white"
             }`}
           >
             {counters.idleOrExpired}
@@ -263,7 +252,7 @@ export function ZeroDowntimeView({
 
       {/* Per-Slot Zero Downtime Cards */}
       {loading ? (
-        <div className="h-64 animate-pulse rounded-2xl border border-slate-800 bg-[#0D141F]" />
+        <div className="osm-card h-64 animate-pulse" />
       ) : (
         <div className="space-y-5">
           {visibleSlots.map((slot) => {
@@ -282,51 +271,54 @@ export function ZeroDowntimeView({
               <section
                 key={slot.id}
                 data-testid={`training-slot-card-${slot.slotNumber}`}
-                className="rounded-2xl border border-slate-800/90 bg-[#0D141F] p-4 sm:p-5"
+                className="osm-card p-4 sm:p-5"
               >
-                {/* Slot Header: Club + Simulation Countdown + Safe Window Badge + Start 4 Button */}
-                <div className="flex flex-col justify-between gap-3 border-b border-slate-800/80 pb-4 lg:flex-row lg:items-center">
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono-tabular text-xs font-bold text-emerald-400">
-                        S{slot.slotNumber}
-                      </span>
-                      <h3 className="text-base font-bold text-slate-100">
-                        {slot.clubName}
-                      </h3>
-                      <span className="inline-flex items-center gap-1 rounded-md border border-slate-800 bg-[#090F17] px-2 py-0.5 font-mono-tabular text-[11px] text-slate-300">
-                        <Clock className="h-3 w-3 text-sky-400" />
-                        Jogo em {simWindow.countdownFormatted} (
-                        {slot.simulationTime})
-                      </span>
-                    </div>
+                {/* Slot Header */}
+                <div className="flex flex-col justify-between gap-3 border-b border-[#3589B8]/35 pb-4 lg:flex-row lg:items-center">
+                  <div className="flex items-start gap-3">
+                    <ClubShield clubName={slot.clubName} size="md" />
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="osm-pill-amber rounded px-2 py-0.5 font-display text-xs font-extrabold uppercase">
+                          S{slot.slotNumber}
+                        </span>
+                        <h3 className="font-display text-xl font-extrabold tracking-wide text-white uppercase">
+                          {slot.clubName}
+                        </h3>
+                        <span className="osm-card-inset inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 font-mono-tabular text-xs font-bold text-[#38C4FF]">
+                          <Clock className="h-3 w-3" />
+                          Jogo em {simWindow.countdownFormatted} (
+                          {slot.simulationTime})
+                        </span>
+                      </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        data-testid="safe-window-badge"
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-                          simWindow.safeForStarters
-                            ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-300"
-                            : "border-amber-500/40 bg-amber-500/15 text-amber-300"
-                        }`}
-                      >
-                        {simWindow.safeForStarters ? (
-                          <>
-                            <ShieldCheck className="h-3.5 w-3.5" />
-                            Janela Segura p/ Titulares ·{" "}
-                            {simWindow.fullCyclesRemaining}{" "}
-                            {simWindow.fullCyclesRemaining === 1
-                              ? "ciclo"
-                              : "ciclos"}{" "}
-                            (últ. {simWindow.lastSafeStartFormatted})
-                          </>
-                        ) : (
-                          <>
-                            <ShieldAlert className="h-3.5 w-3.5" />
-                            Usar Suplentes/Jovens · Ciclo cruza simulação
-                          </>
-                        )}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          data-testid="safe-window-badge"
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 font-display text-xs font-bold tracking-wider uppercase ${
+                            simWindow.safeForStarters
+                              ? "border-[#4CC827]/55 bg-[#4CC827]/15 text-[#9CF881]"
+                              : "border-[#FFB020]/60 bg-[#FFB020]/15 text-amber-200"
+                          }`}
+                        >
+                          {simWindow.safeForStarters ? (
+                            <>
+                              <ShieldCheck className="h-3.5 w-3.5" />
+                              Janela Segura p/ Titulares ·{" "}
+                              {simWindow.fullCyclesRemaining}{" "}
+                              {simWindow.fullCyclesRemaining === 1
+                                ? "ciclo"
+                                : "ciclos"}{" "}
+                              (últ. {simWindow.lastSafeStartFormatted})
+                            </>
+                          ) : (
+                            <>
+                              <ShieldAlert className="h-3.5 w-3.5" />
+                              Usar Suplentes/Jovens · Ciclo cruza simulação
+                            </>
+                          )}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
@@ -335,7 +327,7 @@ export function ZeroDowntimeView({
                     disabled={busySlotId === slot.id}
                     data-testid={`start-all-sectors-${slot.slotNumber}`}
                     onClick={() => void handleStartAll4(slot)}
-                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-emerald-500/10 transition hover:bg-emerald-400 disabled:opacity-50"
+                    className="osm-pill-amber inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-display text-sm font-extrabold tracking-wider uppercase transition disabled:opacity-50"
                   >
                     <Zap className="h-4 w-4" />
                     <span>
@@ -362,24 +354,28 @@ export function ZeroDowntimeView({
                         <article
                           key={sector}
                           data-testid={`sector-card-${slot.slotNumber}-${sector}`}
-                          className="flex flex-col justify-between rounded-xl border border-dashed border-slate-800 bg-[#090F17]/80 p-3.5"
+                          className="osm-card-inset relative flex flex-col justify-between rounded-xl border-dashed p-3.5"
                         >
+                          <span
+                            className="osm-badge-alert"
+                            title="Setor disponível"
+                          />
                           <div>
                             <div className="flex items-center justify-between">
-                              <span className="rounded bg-slate-800 px-2 py-0.5 font-mono-tabular text-xs font-bold text-slate-300">
+                              <span className="osm-pill-cyan rounded px-2 py-0.5 font-display text-xs font-extrabold uppercase">
                                 {sector}
                               </span>
-                              <span className="text-[10px] font-semibold tracking-wider text-rose-400 uppercase">
+                              <span className="font-display text-xs font-bold tracking-wider text-rose-300 uppercase">
                                 Parado
                               </span>
                             </div>
 
-                            <p className="mt-3 text-xs font-semibold text-slate-300">
+                            <p className="mt-3 font-display text-base font-bold text-white uppercase">
                               {rec?.candidate
-                                ? `Sugestão: ${rec.candidate.playerName}`
+                                ? rec.candidate.playerName
                                 : "Setor sem treino ativo"}
                             </p>
-                            <p className="mt-0.5 text-[11px] text-slate-500">
+                            <p className="mt-0.5 text-[11px] text-sky-200/75">
                               {rec?.candidate
                                 ? `${rec.candidate.playerAge}a · ${rec.candidate.overall} OVR · ${rec.candidate.isStarter ? "Titular" : "Suplente"}`
                                 : rec?.reason ?? "Clica para iniciar."}
@@ -400,7 +396,7 @@ export function ZeroDowntimeView({
                                   defaultSyncTimer: false,
                                 })
                               }
-                              className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/12 px-2.5 py-1.5 text-[11px] font-bold text-emerald-300 transition hover:bg-emerald-500/20"
+                              className="osm-pill-green inline-flex flex-1 items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase"
                             >
                               <Play className="h-3 w-3" />
                               Iniciar
@@ -418,9 +414,9 @@ export function ZeroDowntimeView({
                                   defaultSyncTimer: true,
                                 })
                               }
-                              className="rounded-lg border border-slate-700 bg-[#0D141F] px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 hover:border-slate-500"
+                              className="rounded-lg border border-[#3589B8]/45 bg-[#062338] px-2.5 py-1.5 font-display text-xs font-bold tracking-wider text-sky-200 uppercase hover:border-[#20B0FA]"
                             >
-                              Sincronizar
+                              Sync
                             </button>
                           </div>
                         </article>
@@ -435,36 +431,43 @@ export function ZeroDowntimeView({
                     const isExpired = evalState.runtimeState === "IDLE_EXPIRED";
                     const isEnding = evalState.runtimeState === "ENDING_SOON";
 
-                    const cardStyle = isExpired
-                      ? "border-rose-500/50 bg-rose-500/5"
-                      : isEnding
-                        ? "border-amber-500/50 bg-amber-500/5"
-                        : "border-slate-800 bg-[#090F17]";
-
-                    const barColor = isExpired
+                    const barClass = isExpired
                       ? "bg-rose-500"
                       : isEnding
-                        ? "bg-amber-400"
-                        : "bg-emerald-500";
+                        ? "osm-progress-bar-amber"
+                        : "osm-progress-bar-green";
 
                     return (
                       <article
                         key={sector}
                         data-testid={`sector-card-${slot.slotNumber}-${sector}`}
-                        className={`flex flex-col justify-between rounded-xl border p-3.5 transition ${cardStyle}`}
+                        className={`osm-card-inset relative flex flex-col justify-between rounded-xl p-3.5 transition ${
+                          isExpired
+                            ? "border-rose-400/70 bg-rose-950/35"
+                            : isEnding
+                              ? "border-[#FFB020]/70 bg-[#FFB020]/10"
+                              : ""
+                        }`}
                       >
+                        {isExpired && (
+                          <span
+                            className="osm-badge-alert-danger animate-pulse"
+                            title="Treino terminado"
+                          />
+                        )}
+
                         <div>
                           <div className="flex items-center justify-between gap-1">
-                            <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-mono-tabular text-xs font-bold text-emerald-300">
+                            <span className="osm-pill-cyan rounded px-2 py-0.5 font-display text-xs font-extrabold uppercase">
                               {sector}
                             </span>
                             <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                              className={`rounded-full px-2 py-0.5 font-display text-[10px] font-extrabold tracking-wider uppercase ${
                                 isExpired
-                                  ? "bg-rose-500/20 text-rose-300"
+                                  ? "bg-rose-500 text-white"
                                   : isEnding
-                                    ? "bg-amber-500/20 text-amber-300"
-                                    : "bg-emerald-500/15 text-emerald-300"
+                                    ? "osm-pill-amber"
+                                    : "bg-[#4CC827]/20 text-[#9CF881] border border-[#4CC827]/45"
                               }`}
                             >
                               {isExpired
@@ -475,40 +478,40 @@ export function ZeroDowntimeView({
                             </span>
                           </div>
 
-                          <p className="mt-2.5 truncate text-sm font-bold text-slate-100">
+                          <p className="mt-2.5 truncate font-display text-lg font-extrabold tracking-wide text-white uppercase">
                             {session.playerName}
                           </p>
-                          <p className="font-mono-tabular text-[11px] text-slate-400">
+                          <p className="font-mono-tabular text-[11px] text-sky-200/80">
                             {session.playerAge}a · {session.overall} OVR ·{" "}
                             <span
                               className={
                                 session.isStarter
-                                  ? "text-amber-300"
-                                  : "text-sky-300"
+                                  ? "font-bold text-[#F5B82E]"
+                                  : "font-bold text-[#38C4FF]"
                               }
                             >
                               {session.isStarter ? "Titular" : "Suplente"}
                             </span>
                           </p>
 
-                          {/* Live Timer */}
+                          {/* Large Condensed Tabular Live Timer */}
                           <p
                             data-testid={`sector-timer-${slot.slotNumber}-${sector}`}
-                            className={`mt-3 font-mono-tabular text-xl font-extrabold tracking-tight ${
+                            className={`mt-2.5 font-display text-3xl leading-none font-extrabold tracking-wider font-mono-tabular ${
                               isExpired
                                 ? "text-rose-400"
                                 : isEnding
-                                  ? "text-amber-300"
-                                  : "text-slate-100"
+                                  ? "text-[#FFB020]"
+                                  : "text-white"
                             }`}
                           >
                             {evalState.remainingFormatted}
                           </p>
 
                           {/* Progress bar */}
-                          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                          <div className="osm-progress-track mt-2.5 h-2 w-full">
                             <div
-                              className={`h-full rounded-full transition-all duration-500 ${barColor}`}
+                              className={`h-full rounded-full transition-all duration-500 ${barClass}`}
                               style={{ width: `${evalState.progressPercent}%` }}
                             />
                           </div>
@@ -523,10 +526,10 @@ export function ZeroDowntimeView({
                                 disabled={busySessionId === session.id}
                                 data-testid={`renew-sector-${slot.slotNumber}-${sector}`}
                                 onClick={() => void handleRenew(session.id)}
-                                className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-emerald-500 px-2.5 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                                className="osm-pill-amber inline-flex flex-1 items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase disabled:opacity-50"
                               >
                                 <RefreshCw className="h-3 w-3" />
-                                Renovar Ciclo
+                                Renovar
                               </button>
                               <button
                                 type="button"
@@ -540,7 +543,7 @@ export function ZeroDowntimeView({
                                     queueCandidates: sectorQueue,
                                   })
                                 }
-                                className="rounded-lg border border-slate-700 bg-[#0D141F] px-2 py-1.5 text-[11px] text-slate-300 hover:border-slate-500"
+                                className="rounded-lg border border-[#3589B8]/45 bg-[#062338] px-2 py-1.5 font-display text-xs font-bold text-sky-200 uppercase hover:border-[#20B0FA]"
                               >
                                 Trocar
                               </button>
@@ -560,7 +563,7 @@ export function ZeroDowntimeView({
                                     existingSession: session,
                                   })
                                 }
-                                className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-700 bg-[#0D141F] px-2 py-1.5 text-[11px] font-semibold text-sky-300 hover:border-sky-500/50"
+                                className="osm-pill-cyan inline-flex flex-1 items-center justify-center gap-1 rounded-lg px-2 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase"
                               >
                                 <Clock className="h-3 w-3" />
                                 Sincronizar
@@ -570,7 +573,7 @@ export function ZeroDowntimeView({
                                 disabled={busySessionId === session.id}
                                 onClick={() => void handleComplete(session.id)}
                                 title="Marcar concluído"
-                                className="rounded-lg border border-slate-800 bg-[#0D141F] p-1.5 text-slate-400 hover:border-emerald-500/50 hover:text-emerald-300"
+                                className="rounded-lg border border-[#3589B8]/45 bg-[#062338] p-1.5 text-sky-200 hover:border-[#4CC827] hover:text-[#4CC827]"
                               >
                                 <CheckCircle2 className="h-3.5 w-3.5" />
                               </button>

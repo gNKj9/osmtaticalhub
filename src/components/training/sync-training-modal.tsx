@@ -149,7 +149,7 @@ export function SyncTrainingModal({
       aria-labelledby="sync-training-modal-title"
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
     >
-      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-slate-700/90 bg-[#0E1520] p-5 shadow-2xl sm:rounded-2xl sm:p-6">
+      <div className="osm-card max-h-[92vh] w-full max-w-md overflow-y-auto rounded-b-none p-5 sm:rounded-xl sm:p-6">
         <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3.5">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/12 text-emerald-400">
@@ -386,7 +386,7 @@ export function SyncTrainingModal({
               type="submit"
               disabled={submitting}
               data-testid="confirm-sync-training"
-              className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+              className="osm-pill-amber rounded-xl px-4 py-2 font-display text-sm font-extrabold tracking-wider uppercase transition disabled:opacity-50"
             >
               {submitting
                 ? "A guardar..."

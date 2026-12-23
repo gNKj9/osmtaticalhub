@@ -111,22 +111,15 @@ export function TransferListView({
   return (
     <div className="space-y-5" data-testid="transfer-list-view">
       {/* Scope & Quick Add Bar */}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800/90 bg-[#0D141F] p-4">
+      <section className="osm-card flex flex-wrap items-center justify-between gap-3 p-4">
         <button
           type="button"
           onClick={() => setShowAllSlots((v) => !v)}
           data-testid="market-toggle-all-slots"
-          className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-            showAllSlots
-              ? "border-sky-500/50 bg-sky-500/15 text-sky-200"
-              : "border-emerald-500/50 bg-emerald-500/15 text-emerald-200"
+          className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase transition ${
+            showAllSlots ? "osm-pill-cyan" : "osm-card-inset text-sky-100"
           }`}
         >
-          <span
-            className={`h-2 w-2 rounded-full ${
-              showAllSlots ? "bg-sky-400" : "bg-emerald-400"
-            }`}
-          />
           <span>
             {showAllSlots || !activeSlot
               ? "Todos os Slots"
@@ -137,7 +130,7 @@ export function TransferListView({
         <button
           type="button"
           onClick={onOpenNewListing}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+          className="osm-pill-amber inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-display text-xs font-extrabold tracking-wider uppercase transition"
         >
           <Plus className="h-3.5 w-3.5" />
           <span>Listar Jogador</span>
@@ -146,42 +139,40 @@ export function TransferListView({
 
       {/* 4 KPI Cards */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div
-          data-testid="kpi-transfer-slots"
-          className="rounded-2xl border border-slate-800/90 bg-[#0D141F] p-4"
-        >
-          <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-            <Tag className="h-3.5 w-3.5 text-emerald-400" />
+        <div data-testid="kpi-transfer-slots" className="osm-card p-4">
+          <span className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-[#F5B82E] uppercase">
+            <Tag className="h-3.5 w-3.5" />
             Slots de Venda
           </span>
-          <p className="mt-1.5 font-mono-tabular text-2xl font-extrabold text-slate-100">
+          <p className="mt-1 font-display text-3xl font-extrabold text-white font-mono-tabular">
             <span
               className={
-                analytics.isOverLimit ? "text-amber-400" : "text-emerald-400"
+                analytics.isOverLimit ? "text-[#FFB020]" : "text-[#4CC827]"
               }
             >
               {analytics.listedCount}
             </span>
-            <span className="text-base font-normal text-slate-500">
+            <span className="text-lg font-bold text-sky-200/60">
               /{analytics.maxSlots}
             </span>
           </p>
-          {/* Visual 4-slot occupancy pips */}
-          <div className="mt-2 grid grid-cols-4 gap-1">
+          {/* Visual 4-slot occupancy bars */}
+          <div className="mt-2 grid grid-cols-4 gap-1.5">
             {[1, 2, 3, 4].map((idx) => (
-              <span
-                key={idx}
-                className={`h-1.5 rounded-full ${
-                  idx <= analytics.listedCount
-                    ? analytics.isOverLimit
-                      ? "bg-amber-400"
-                      : "bg-emerald-400"
-                    : "bg-slate-800"
-                }`}
-              />
+              <div key={idx} className="osm-progress-track h-2">
+                {idx <= analytics.listedCount && (
+                  <div
+                    className={`h-full w-full ${
+                      analytics.isOverLimit
+                        ? "osm-progress-bar-amber"
+                        : "osm-progress-bar-green"
+                    }`}
+                  />
+                )}
+              </div>
             ))}
           </div>
-          <p className="mt-1.5 text-[11px] text-slate-500">
+          <p className="mt-1.5 text-[11px] text-sky-200/75">
             {analytics.availableSlots > 0
               ? `${analytics.availableSlots} ${analytics.availableSlots === 1 ? "vaga livre" : "vagas livres"}`
               : analytics.isOverLimit
@@ -190,56 +181,47 @@ export function TransferListView({
           </p>
         </div>
 
-        <div
-          data-testid="kpi-total-profit"
-          className="rounded-2xl border border-slate-800/90 bg-[#0D141F] p-4"
-        >
-          <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-            <Coins className="h-3.5 w-3.5 text-emerald-400" />
+        <div data-testid="kpi-total-profit" className="osm-card p-4">
+          <span className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-[#F5B82E] uppercase">
+            <Coins className="h-3.5 w-3.5 text-[#4CC827]" />
             Lucro Acumulado
           </span>
           <p
-            className={`mt-1.5 font-mono-tabular text-2xl font-extrabold ${
-              analytics.totalProfit >= 0 ? "text-emerald-400" : "text-rose-400"
+            className={`mt-1 font-display text-3xl font-extrabold font-mono-tabular ${
+              analytics.totalProfit >= 0 ? "text-[#4CC827]" : "text-rose-400"
             }`}
           >
             {analytics.totalProfit >= 0 ? "+" : ""}
             {analytics.totalProfit.toFixed(1)}M€
           </p>
-          <p className="mt-1 font-mono-tabular text-[11px] text-slate-500">
+          <p className="mt-1 font-mono-tabular text-[11px] text-sky-200/75">
             Média {analytics.avgProfitPerSale >= 0 ? "+" : ""}
             {analytics.avgProfitPerSale.toFixed(1)}M€ /venda
           </p>
         </div>
 
-        <div
-          data-testid="kpi-avg-roi"
-          className="rounded-2xl border border-slate-800/90 bg-[#0D141F] p-4"
-        >
-          <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-            <TrendingUp className="h-3.5 w-3.5 text-sky-400" />
+        <div data-testid="kpi-avg-roi" className="osm-card p-4">
+          <span className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-[#F5B82E] uppercase">
+            <TrendingUp className="h-3.5 w-3.5 text-[#38C4FF]" />
             ROI Médio
           </span>
-          <p className="mt-1.5 font-mono-tabular text-2xl font-extrabold text-sky-300">
+          <p className="mt-1 font-display text-3xl font-extrabold text-[#38C4FF] font-mono-tabular">
             {analytics.avgRoi.toFixed(1)}%
           </p>
-          <p className="mt-1 font-mono-tabular text-[11px] text-slate-500">
+          <p className="mt-1 font-mono-tabular text-[11px] text-sky-200/75">
             Em lista: {analytics.totalInvestedInListed.toFixed(1)}M€
           </p>
         </div>
 
-        <div
-          data-testid="kpi-sold-count"
-          className="rounded-2xl border border-slate-800/90 bg-[#0D141F] p-4"
-        >
-          <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+        <div data-testid="kpi-sold-count" className="osm-card p-4">
+          <span className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-[#F5B82E] uppercase">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[#4CC827]" />
             Vendas Concluídas
           </span>
-          <p className="mt-1.5 font-mono-tabular text-2xl font-extrabold text-slate-100">
+          <p className="mt-1 font-display text-3xl font-extrabold text-white font-mono-tabular">
             {analytics.soldCount}
           </p>
-          <p className="mt-1 font-mono-tabular text-[11px] text-slate-500">
+          <p className="mt-1 font-mono-tabular text-[11px] text-sky-200/75">
             {analytics.stuckCount > 0
               ? `${analytics.stuckCount} há +24h na lista`
               : "Sem jogadores empancados"}
@@ -250,26 +232,26 @@ export function TransferListView({
       {/* Active Listings Section */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-100">
+          <h3 className="osm-card-gold-title text-lg">
             Em Venda Agora ({listedTrades.length})
           </h3>
           {analytics.expectedListedProfit > 0 && (
-            <span className="font-mono-tabular text-xs text-emerald-400">
+            <span className="font-mono-tabular text-xs font-bold text-[#4CC827]">
               Lucro potencial: +{analytics.expectedListedProfit.toFixed(1)}M€
             </span>
           )}
         </div>
 
         {loading ? (
-          <div className="h-32 animate-pulse rounded-2xl border border-slate-800 bg-[#0D141F]" />
+          <div className="osm-card h-32 animate-pulse" />
         ) : listedTrades.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-800 bg-[#0B111A] px-6 py-10 text-center">
-            <p className="text-sm font-semibold text-slate-300">
+          <div className="osm-card px-6 py-10 text-center">
+            <p className="font-display text-base font-bold text-white uppercase">
               Nenhum jogador em lista neste momento
             </p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-sky-200/75">
               Usa a Calculadora para encontrar o Sweet Spot e clicar em{" "}
-              <strong className="text-slate-300">Listar nos 4 Slots</strong>.
+              <strong className="text-[#F5B82E]">Listar nos 4 Slots</strong>.
             </p>
           </div>
         ) : (
@@ -283,36 +265,41 @@ export function TransferListView({
                 <article
                   key={trade.id}
                   data-testid="listed-trade-card"
-                  className={`flex flex-col justify-between rounded-2xl border p-4 transition ${
-                    isStuck
-                      ? "border-amber-500/45 bg-[#121622]"
-                      : "border-slate-800/90 bg-[#0D141F]"
+                  className={`osm-card relative flex flex-col justify-between p-4 transition ${
+                    isStuck ? "ring-1 ring-[#FFB020]/70" : ""
                   }`}
                 >
+                  {isStuck && (
+                    <span
+                      className="osm-badge-alert-danger animate-pulse"
+                      title="Mais de 24h na lista"
+                    />
+                  )}
+
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono-tabular text-[11px] font-bold text-emerald-300">
+                        <span className="osm-pill-cyan rounded px-2 py-0.5 font-display text-xs font-extrabold uppercase">
                           {trade.position}
                         </span>
-                        <span className="font-mono-tabular text-xs font-bold text-slate-200">
+                        <span className="font-display text-sm font-extrabold text-white font-mono-tabular">
                           {trade.overall} OVR
                         </span>
-                        <span className="font-mono-tabular text-[11px] text-slate-500">
+                        <span className="font-mono-tabular text-[11px] text-sky-200/75">
                           {trade.age} anos
                         </span>
                         {trade.slot && showAllSlots && (
-                          <span className="rounded border border-slate-800 bg-[#090F17] px-1.5 py-0.5 font-mono-tabular text-[10px] text-slate-400">
+                          <span className="osm-card-inset rounded px-1.5 py-0.5 font-mono-tabular text-[10px] text-sky-200">
                             S{trade.slot.slotNumber}
                           </span>
                         )}
                       </div>
 
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold ${
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono-tabular text-[11px] font-bold ${
                           isStuck
-                            ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
-                            : "border-slate-800 bg-[#090F17] text-slate-400"
+                            ? "osm-pill-amber"
+                            : "osm-card-inset text-sky-200"
                         }`}
                       >
                         {isStuck ? (
@@ -325,45 +312,45 @@ export function TransferListView({
                       </span>
                     </div>
 
-                    <h4 className="mt-2.5 truncate text-base font-bold text-slate-100">
+                    <h4 className="mt-2.5 truncate font-display text-xl font-extrabold tracking-wide text-white uppercase">
                       {trade.playerName}
                     </h4>
 
                     <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                      <div className="rounded-xl border border-slate-800 bg-[#090F17] p-2">
-                        <span className="block text-[10px] text-slate-500">
+                      <div className="osm-card-inset rounded-xl p-2">
+                        <span className="block text-[10px] text-sky-200/70">
                           Compra
                         </span>
-                        <span className="font-mono-tabular font-bold text-slate-200">
+                        <span className="font-display text-base font-extrabold text-white font-mono-tabular">
                           {trade.buyPrice.toFixed(1)}M€
                         </span>
                       </div>
-                      <div className="rounded-xl border border-slate-800 bg-[#090F17] p-2">
-                        <span className="block text-[10px] text-slate-500">
+                      <div className="osm-card-inset rounded-xl p-2">
+                        <span className="block text-[10px] text-sky-200/70">
                           Listado
                         </span>
-                        <span className="font-mono-tabular font-bold text-emerald-400">
+                        <span className="font-display text-base font-extrabold text-[#F5B82E] font-mono-tabular">
                           {trade.listPrice.toFixed(1)}M€
                         </span>
                       </div>
-                      <div className="rounded-xl border border-slate-800 bg-[#090F17] p-2">
-                        <span className="block text-[10px] text-slate-500">
+                      <div className="osm-card-inset rounded-xl p-2">
+                        <span className="block text-[10px] text-sky-200/70">
                           Lucro Prev.
                         </span>
-                        <span className="font-mono-tabular font-bold text-sky-300">
+                        <span className="font-display text-base font-extrabold text-[#4CC827] font-mono-tabular">
                           +{profit.toFixed(1)}M€ ({roi.toFixed(0)}%)
                         </span>
                       </div>
                     </div>
 
                     {trade.notes && (
-                      <p className="mt-2 text-[11px] text-slate-400">
+                      <p className="mt-2 text-[11px] text-sky-100/80">
                         {trade.notes}
                       </p>
                     )}
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-3">
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#3589B8]/30 pt-3">
                     <button
                       type="button"
                       data-testid="mark-sold-button"
@@ -371,7 +358,7 @@ export function TransferListView({
                         setActionMode("sell");
                         setSelectedTrade(trade);
                       }}
-                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
+                      className="osm-pill-green inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 font-display text-xs font-extrabold tracking-wider uppercase"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       <span>Marcar Vendido</span>
@@ -384,7 +371,7 @@ export function TransferListView({
                         setActionMode("reprice");
                         setSelectedTrade(trade);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#090F17] px-2.5 py-2 text-xs font-semibold text-amber-300 transition hover:border-amber-500/50"
+                      className="osm-pill-amber inline-flex items-center gap-1 rounded-lg px-2.5 py-2 font-display text-xs font-extrabold tracking-wider uppercase"
                     >
                       <SlidersHorizontal className="h-3.5 w-3.5" />
                       <span>Baixar Preço</span>
@@ -395,7 +382,7 @@ export function TransferListView({
                       disabled={deletingId === trade.id}
                       onClick={() => void handleDelete(trade.id)}
                       aria-label={`Remover ${trade.playerName}`}
-                      className="rounded-lg border border-slate-800 bg-[#090F17] p-2 text-slate-400 transition hover:border-rose-500/50 hover:text-rose-300 disabled:opacity-40"
+                      className="rounded-lg border border-[#3589B8]/40 bg-[#051B2D]/85 p-2 text-sky-200 transition hover:border-rose-400/70 hover:text-rose-200 disabled:opacity-40"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -409,43 +396,45 @@ export function TransferListView({
 
       {/* Sold History Section */}
       <section className="space-y-3">
-        <h3 className="text-sm font-bold text-slate-100">
+        <h3 className="osm-card-gold-title text-lg">
           Histórico de Vendas ({soldTrades.length})
         </h3>
 
         {soldTrades.length === 0 ? (
-          <div className="rounded-2xl border border-slate-800/80 bg-[#0D141F] px-5 py-6 text-center text-xs text-slate-500">
+          <div className="osm-card px-5 py-6 text-center text-xs text-sky-200/75">
             Ainda sem vendas concluídas neste filtro.
           </div>
         ) : (
           <div className="space-y-2">
-            {soldTrades.map((trade) => {
+            {soldTrades.map((trade, idx) => {
               const { profit, roi, effectiveExitPrice } =
                 getTradeProfitAndRoi(trade);
               return (
                 <article
                   key={trade.id}
                   data-testid="sold-trade-card"
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800/90 bg-[#0D141F] px-4 py-3"
+                  className={`osm-card flex flex-wrap items-center justify-between gap-3 px-4 py-3 ${
+                    idx % 2 === 0 ? "bg-[#0B3552]/80" : "bg-[#062236]/85"
+                  }`}
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-slate-300">
+                      <span className="osm-pill-cyan rounded px-1.5 py-0.5 font-display text-[11px] font-extrabold uppercase">
                         {trade.position}
                       </span>
-                      <span className="truncate text-sm font-bold text-slate-100">
+                      <span className="truncate font-display text-lg font-extrabold text-white uppercase">
                         {trade.playerName}
                       </span>
-                      <span className="font-mono-tabular text-[11px] text-slate-500">
+                      <span className="font-mono-tabular text-[11px] text-sky-200/75">
                         {trade.overall} OVR · {trade.age}a
                       </span>
-                      <span className="font-mono-tabular text-[11px] text-slate-500">
+                      <span className="font-mono-tabular text-[11px] text-sky-200/65">
                         {formatDateShort(trade.soldAt)}
                       </span>
                     </div>
-                    <p className="mt-1 font-mono-tabular text-xs text-slate-400">
+                    <p className="mt-0.5 font-mono-tabular text-xs text-sky-200/80">
                       Compra {trade.buyPrice.toFixed(1)}M€ → Vendido{" "}
-                      <strong className="text-slate-200">
+                      <strong className="text-white">
                         {effectiveExitPrice.toFixed(1)}M€
                       </strong>
                     </p>
@@ -454,14 +443,14 @@ export function TransferListView({
                   <div className="flex items-center gap-3">
                     <div className="text-right">
                       <p
-                        className={`font-mono-tabular text-sm font-extrabold ${
-                          profit >= 0 ? "text-emerald-400" : "text-rose-400"
+                        className={`font-display text-lg font-extrabold font-mono-tabular ${
+                          profit >= 0 ? "text-[#4CC827]" : "text-rose-400"
                         }`}
                       >
                         {profit >= 0 ? "+" : ""}
                         {profit.toFixed(2)}M€
                       </p>
-                      <p className="font-mono-tabular text-[11px] text-sky-300">
+                      <p className="font-mono-tabular text-[11px] font-bold text-[#38C4FF]">
                         {roi.toFixed(1)}% ROI
                       </p>
                     </div>
@@ -470,7 +459,7 @@ export function TransferListView({
                       disabled={deletingId === trade.id}
                       onClick={() => void handleDelete(trade.id)}
                       aria-label={`Remover venda de ${trade.playerName}`}
-                      className="rounded-lg border border-slate-800 bg-[#090F17] p-2 text-slate-500 hover:border-rose-500/50 hover:text-rose-300"
+                      className="rounded-lg border border-[#3589B8]/40 bg-[#051B2D]/85 p-2 text-sky-200 hover:border-rose-400/70 hover:text-rose-200"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

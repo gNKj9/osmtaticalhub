@@ -109,7 +109,7 @@ export function SellTransferModal({
       aria-labelledby="sell-transfer-modal-title"
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
     >
-      <div className="w-full max-w-md rounded-t-2xl border border-slate-700/90 bg-[#0E1520] p-5 shadow-2xl sm:rounded-2xl sm:p-6">
+      <div className="osm-card w-full max-w-md rounded-b-none p-5 sm:rounded-xl sm:p-6">
         <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3.5">
           <div className="flex items-center gap-2.5">
             <span
@@ -242,10 +242,8 @@ export function SellTransferModal({
               data-testid={
                 isSell ? "confirm-mark-sold" : "confirm-reprice-transfer"
               }
-              className={`rounded-xl px-4 py-2 text-xs font-bold text-slate-950 transition disabled:opacity-50 ${
-                isSell
-                  ? "bg-emerald-500 hover:bg-emerald-400"
-                  : "bg-amber-400 hover:bg-amber-300"
+              className={`rounded-xl px-4 py-2 font-display text-sm font-extrabold tracking-wider uppercase transition disabled:opacity-50 ${
+                isSell ? "osm-pill-green" : "osm-pill-amber"
               }`}
             >
               {submitting

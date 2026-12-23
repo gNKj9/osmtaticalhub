@@ -41,6 +41,7 @@ import {
 } from "@/components/tactics/log-match-modal";
 import { MatchLogView } from "@/components/tactics/match-log-view";
 import { MetaLabView } from "@/components/tactics/meta-lab-view";
+import { ClubShield, RefereeSeverityIcon } from "@/components/ui/osm-icons";
 
 type SubView = "calculator" | "match-log" | "meta-lab";
 
@@ -59,24 +60,24 @@ const REFEREE_STYLE: Record<
   { dot: string; activeBorder: string }
 > = {
   Verde: {
-    dot: "bg-emerald-400",
-    activeBorder: "border-emerald-500 bg-emerald-500/15 text-emerald-200",
+    dot: "bg-[#4CC827]",
+    activeBorder: "border-[#4CC827] bg-[#4CC827]/20 text-white",
   },
   Azul: {
-    dot: "bg-sky-400",
-    activeBorder: "border-sky-500 bg-sky-500/15 text-sky-200",
+    dot: "bg-[#20B0FA]",
+    activeBorder: "border-[#20B0FA] bg-[#20B0FA]/20 text-white",
   },
   Amarelo: {
-    dot: "bg-amber-300",
-    activeBorder: "border-amber-400 bg-amber-400/15 text-amber-200",
+    dot: "bg-yellow-400",
+    activeBorder: "border-yellow-400 bg-yellow-400/20 text-white",
   },
   Laranja: {
     dot: "bg-orange-500",
-    activeBorder: "border-orange-500 bg-orange-500/15 text-orange-200",
+    activeBorder: "border-orange-500 bg-orange-500/20 text-white",
   },
   Vermelho: {
     dot: "bg-rose-500",
-    activeBorder: "border-rose-500 bg-rose-500/15 text-rose-200",
+    activeBorder: "border-rose-500 bg-rose-500/20 text-white",
   },
 };
 
@@ -180,34 +181,61 @@ export default function ContraTaticasPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header Banner + Sub-navigation */}
-      <section className="space-y-4 rounded-2xl border border-slate-800/90 bg-[#0D141F] p-4 sm:p-5">
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <div className="flex items-center gap-2">
-              <Swords className="h-4 w-4 text-emerald-400" />
-              <span className="font-mono-tabular text-xs font-semibold tracking-wider text-emerald-400 uppercase">
-                Motor Dinâmico & Laboratório Meta
-              </span>
+      {/* Broadcast Matchup Hero + Sub-Navigation */}
+      <section className="osm-card space-y-4 p-4 sm:p-5">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+          {/* Matchup Confrontation Strip */}
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+            <div className="flex items-center gap-2.5">
+              <ClubShield
+                clubName={activeSlot?.clubName ?? "OSM"}
+                size="md"
+              />
+              <div>
+                <p className="font-display text-lg leading-tight font-extrabold tracking-wide text-white uppercase">
+                  {activeSlot?.clubName ?? "Meu Clube"}
+                </p>
+                <p className="font-mono-tabular text-[11px] font-semibold text-[#38C4FF]">
+                  {recommendation.primary.formation} ·{" "}
+                  {recommendation.primary.playStyle}
+                </p>
+              </div>
             </div>
-            <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-100 sm:text-xl">
-              Centro Tático
-              {activeSlot ? (
-                <span className="ml-2 text-sm font-medium text-slate-400">
-                  — {activeSlot.clubName} ({activeSlot.squadValue.toFixed(1)}M€)
-                </span>
-              ) : null}
-            </h2>
+
+            <div className="flex items-center gap-2 rounded-xl border border-[#3589B8]/40 bg-[#051B2D]/85 px-3 py-1.5">
+              <span className="font-display text-xl font-extrabold tracking-widest text-[#F5B82E]">
+                VS
+              </span>
+              <RefereeSeverityIcon
+                severity={refereeSeverity}
+                className="h-8 w-5"
+              />
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <ClubShield clubName="ADV" size="md" opponent />
+              <div>
+                <p className="font-display text-lg leading-tight font-extrabold tracking-wide text-sky-100 uppercase">
+                  Adversário ({opponentFormation})
+                </p>
+                <p className="text-[11px] text-sky-200/75">
+                  {opponentStyle} · {venue}
+                  {venue === "Fora" ? ` (Nv.${opponentStadiumLevel})` : ""}
+                </p>
+              </div>
+            </div>
           </div>
 
-          <MatrixInspectorButton />
+          <div className="flex items-center gap-2">
+            <MatrixInspectorButton />
+          </div>
         </div>
 
-        {/* 3-Tab Sub-Navigation */}
+        {/* 3-Tab Glossy Sub-Navigation */}
         <div
           role="tablist"
           aria-label="Vistas de Contra-Táticas"
-          className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-800 bg-[#090F17] p-1"
+          className="osm-card-inset grid grid-cols-3 gap-1.5 rounded-xl p-1"
         >
           <button
             type="button"
@@ -215,10 +243,10 @@ export default function ContraTaticasPage() {
             aria-selected={subView === "calculator"}
             data-testid="subtab-calculator"
             onClick={() => setSubView("calculator")}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-[11px] font-semibold transition sm:flex-row sm:gap-1.5 sm:px-2 sm:text-xs ${
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 font-display text-xs font-extrabold tracking-wider uppercase transition sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm ${
               subView === "calculator"
-                ? "bg-emerald-500 text-slate-950 shadow"
-                : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
+                ? "osm-pill-amber"
+                : "text-sky-100/75 hover:bg-white/5 hover:text-white"
             }`}
           >
             <Calculator className="h-3.5 w-3.5 shrink-0" />
@@ -231,35 +259,23 @@ export default function ContraTaticasPage() {
             aria-selected={subView === "match-log"}
             data-testid="subtab-match-log"
             onClick={() => setSubView("match-log")}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-[11px] font-semibold transition sm:flex-row sm:gap-1.5 sm:px-2 sm:text-xs ${
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 font-display text-xs font-extrabold tracking-wider uppercase transition sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm ${
               subView === "match-log"
-                ? "bg-emerald-500 text-slate-950 shadow"
-                : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
+                ? "osm-pill-amber"
+                : "text-sky-100/75 hover:bg-white/5 hover:text-white"
             }`}
           >
             <span className="flex items-center gap-1">
               <ClipboardList className="h-3.5 w-3.5 shrink-0" />
               {pendingCount > 0 && (
-                <span
-                  className={`shrink-0 rounded-full px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold sm:hidden ${
-                    subView === "match-log"
-                      ? "bg-slate-950/20 text-slate-950"
-                      : "bg-amber-500/20 text-amber-300"
-                  }`}
-                >
+                <span className="rounded-full bg-[#051828]/80 px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-[#F5B82E] sm:hidden">
                   {pendingCount}
                 </span>
               )}
             </span>
             <span className="truncate">Match Log</span>
             {pendingCount > 0 && (
-              <span
-                className={`hidden shrink-0 rounded-full px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold sm:inline-block ${
-                  subView === "match-log"
-                    ? "bg-slate-950/20 text-slate-950"
-                    : "bg-amber-500/20 text-amber-300"
-                }`}
-              >
+              <span className="hidden rounded-full bg-[#051828]/80 px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-[#F5B82E] sm:inline-block">
                 {pendingCount}
               </span>
             )}
@@ -271,23 +287,17 @@ export default function ContraTaticasPage() {
             aria-selected={subView === "meta-lab"}
             data-testid="subtab-meta-lab"
             onClick={() => setSubView("meta-lab")}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-[11px] font-semibold transition sm:flex-row sm:gap-1.5 sm:px-2 sm:text-xs ${
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 font-display text-xs font-extrabold tracking-wider uppercase transition sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm ${
               subView === "meta-lab"
-                ? "bg-emerald-500 text-slate-950 shadow"
-                : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
+                ? "osm-pill-amber"
+                : "text-sky-100/75 hover:bg-white/5 hover:text-white"
             }`}
           >
             <FlaskConical className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate sm:hidden">Lab. Meta</span>
             <span className="hidden truncate sm:inline">Laboratório Meta</span>
             {completedCount > 0 && (
-              <span
-                className={`hidden shrink-0 rounded-full px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold sm:inline-block ${
-                  subView === "meta-lab"
-                    ? "bg-slate-950/20 text-slate-950"
-                    : "bg-emerald-500/20 text-emerald-300"
-                }`}
-              >
+              <span className="hidden rounded-full bg-[#051828]/80 px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-[#38C4FF] sm:inline-block">
                 {completedCount}
               </span>
             )}
@@ -299,10 +309,10 @@ export default function ContraTaticasPage() {
       {savedNotice && subView === "calculator" && (
         <div
           data-testid="match-saved-notice"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200"
+          className="osm-card flex flex-wrap items-center justify-between gap-2 border-[#4CC827]/60 px-4 py-3 text-xs text-white"
         >
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#4CC827]" />
             <span>{savedNotice}</span>
           </span>
           <div className="flex items-center gap-2">
@@ -312,14 +322,14 @@ export default function ContraTaticasPage() {
                 setSavedNotice(null);
                 setSubView("match-log");
               }}
-              className="rounded-lg bg-emerald-500 px-3 py-1 font-bold text-slate-950 hover:bg-emerald-400"
+              className="osm-pill-green rounded-lg px-3 py-1 font-display text-xs font-extrabold tracking-wider uppercase"
             >
               Abrir Match Log
             </button>
             <button
               type="button"
               onClick={() => setSavedNotice(null)}
-              className="text-slate-400 hover:text-slate-200"
+              className="text-sky-200/80 hover:text-white"
             >
               Fechar
             </button>
@@ -333,13 +343,20 @@ export default function ContraTaticasPage() {
           {/* Input Form Panel */}
           <form
             onSubmit={handleSubmit}
-            className="h-fit space-y-5 rounded-2xl border border-slate-800/90 bg-[#0D141F] p-4 sm:p-5"
+            className="osm-card h-fit space-y-5 p-4 sm:p-5"
           >
+            <div className="flex items-center gap-2 border-b border-[#3589B8]/30 pb-3">
+              <Swords className="h-4 w-4 text-[#F5B82E]" />
+              <h3 className="osm-card-gold-title text-base">
+                Raio-X do Adversário
+              </h3>
+            </div>
+
             {/* Opponent Formation */}
             <div>
               <label
                 htmlFor="opponentFormation"
-                className="block text-xs font-semibold tracking-wide text-slate-300 uppercase"
+                className="block font-display text-xs font-bold tracking-wider text-sky-200 uppercase"
               >
                 Formação Adversária
               </label>
@@ -351,10 +368,10 @@ export default function ContraTaticasPage() {
                   const val = e.target.value as Formation;
                   setOpponentFormation(val);
                 }}
-                className="mt-2 w-full rounded-xl border border-slate-700 bg-[#090F17] px-3.5 py-2.5 font-mono-tabular text-sm font-semibold text-slate-100 focus:border-emerald-500 focus:outline-none"
+                className="osm-input mt-2 w-full rounded-xl px-3.5 py-2.5 font-display text-base font-extrabold tracking-wider font-mono-tabular"
               >
                 {OPPONENT_FORMATIONS.map((f) => (
-                  <option key={f} value={f} className="bg-[#0D141F]">
+                  <option key={f} value={f} className="bg-[#062338]">
                     {f}
                   </option>
                 ))}
@@ -363,7 +380,7 @@ export default function ContraTaticasPage() {
 
             {/* Opponent Style */}
             <div>
-              <span className="block text-xs font-semibold tracking-wide text-slate-300 uppercase">
+              <span className="block font-display text-xs font-bold tracking-wider text-sky-200 uppercase">
                 Estilo Adversário
               </span>
               <div className="mt-2 grid grid-cols-2 gap-2">
@@ -374,10 +391,10 @@ export default function ContraTaticasPage() {
                       key={style}
                       type="button"
                       onClick={() => setOpponentStyle(style)}
-                      className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                      className={`rounded-xl px-3 py-2 text-left text-xs font-bold transition ${
                         selected
-                          ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
-                          : "border-slate-800 bg-[#090F17] text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                          ? "osm-pill-cyan"
+                          : "osm-card-inset text-sky-100/80 hover:border-[#20B0FA]/60 hover:text-white"
                       }`}
                     >
                       {style}
@@ -390,17 +407,17 @@ export default function ContraTaticasPage() {
             {/* Venue + Opponent Stadium Level */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-1">
               <div>
-                <span className="block text-xs font-semibold tracking-wide text-slate-300 uppercase">
+                <span className="block font-display text-xs font-bold tracking-wider text-sky-200 uppercase">
                   Local do Jogo
                 </span>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setVenue("Casa")}
-                    className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold transition ${
+                    className={`flex items-center justify-center gap-2 rounded-xl py-2.5 font-display text-sm font-extrabold tracking-wider uppercase transition ${
                       venue === "Casa"
-                        ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
-                        : "border-slate-800 bg-[#090F17] text-slate-400 hover:border-slate-700"
+                        ? "osm-pill-cyan"
+                        : "osm-card-inset text-sky-100/80 hover:border-[#20B0FA]/60"
                     }`}
                   >
                     <Home className="h-3.5 w-3.5" />
@@ -409,10 +426,10 @@ export default function ContraTaticasPage() {
                   <button
                     type="button"
                     onClick={() => setVenue("Fora")}
-                    className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold transition ${
+                    className={`flex items-center justify-center gap-2 rounded-xl py-2.5 font-display text-sm font-extrabold tracking-wider uppercase transition ${
                       venue === "Fora"
-                        ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
-                        : "border-slate-800 bg-[#090F17] text-slate-400 hover:border-slate-700"
+                        ? "osm-pill-cyan"
+                        : "osm-card-inset text-sky-100/80 hover:border-[#20B0FA]/60"
                     }`}
                   >
                     <Plane className="h-3.5 w-3.5" />
@@ -423,11 +440,11 @@ export default function ContraTaticasPage() {
 
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold tracking-wide text-slate-300 uppercase">
-                    <Building2 className="h-3.5 w-3.5 text-slate-500" />
+                  <span className="inline-flex items-center gap-1 font-display text-xs font-bold tracking-wider text-sky-200 uppercase">
+                    <Building2 className="h-3.5 w-3.5 text-[#F5B82E]" />
                     Estádio Adversário
                   </span>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-sky-200/65">
                     {venue === "Fora" ? "Ativo fora" : "Sem efeito em casa"}
                   </span>
                 </div>
@@ -440,10 +457,10 @@ export default function ContraTaticasPage() {
                         type="button"
                         disabled={venue === "Casa"}
                         onClick={() => setOpponentStadiumLevel(lvl)}
-                        className={`rounded-xl border py-2 font-mono-tabular text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                        className={`rounded-xl py-2 font-display text-sm font-extrabold font-mono-tabular transition disabled:cursor-not-allowed disabled:opacity-40 ${
                           selected && venue === "Fora"
-                            ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
-                            : "border-slate-800 bg-[#090F17] text-slate-400 hover:border-slate-700"
+                            ? "osm-pill-amber"
+                            : "osm-card-inset text-sky-100/80 hover:border-[#20B0FA]/60"
                         }`}
                       >
                         Nv.{lvl}
@@ -456,8 +473,8 @@ export default function ContraTaticasPage() {
 
             {/* Squad Strength Delta */}
             <div>
-              <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-slate-300 uppercase">
-                <Shield className="h-3.5 w-3.5 text-slate-500" />
+              <span className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-sky-200 uppercase">
+                <Shield className="h-3.5 w-3.5 text-[#F5B82E]" />
                 Força do Meu Plantel vs Adversário
               </span>
               <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -468,10 +485,10 @@ export default function ContraTaticasPage() {
                       key={strength}
                       type="button"
                       onClick={() => setSquadStrength(strength)}
-                      className={`rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                      className={`rounded-xl px-3 py-2 text-left text-xs font-bold transition ${
                         selected
-                          ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
-                          : "border-slate-800 bg-[#090F17] text-slate-400 hover:border-slate-700 hover:text-slate-200"
+                          ? "osm-pill-cyan"
+                          : "osm-card-inset text-sky-100/80 hover:border-[#20B0FA]/60 hover:text-white"
                       }`}
                     >
                       {strength}
@@ -483,7 +500,7 @@ export default function ContraTaticasPage() {
 
             {/* Referee Severity */}
             <div>
-              <span className="block text-xs font-semibold tracking-wide text-slate-300 uppercase">
+              <span className="block font-display text-xs font-bold tracking-wider text-sky-200 uppercase">
                 Severidade do Árbitro
               </span>
               <div className="mt-2 grid grid-cols-5 gap-1.5">
@@ -495,13 +512,13 @@ export default function ContraTaticasPage() {
                       key={color}
                       type="button"
                       onClick={() => setRefereeSeverity(color)}
-                      className={`flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2 text-[11px] font-semibold transition ${
+                      className={`flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2 text-[11px] font-bold transition ${
                         selected
                           ? styles.activeBorder
-                          : "border-slate-800 bg-[#090F17] text-slate-400 hover:border-slate-700"
+                          : "osm-card-inset text-sky-100/75 hover:border-[#20B0FA]/60"
                       }`}
                     >
-                      <span className={`h-3 w-3 rounded-full ${styles.dot}`} />
+                      <span className={`h-3.5 w-3.5 rounded-full ${styles.dot} shadow`} />
                       <span className="truncate">{color}</span>
                     </button>
                   );
@@ -510,18 +527,18 @@ export default function ContraTaticasPage() {
             </div>
 
             {/* Opponent Training Camp Toggle */}
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#090F17] px-3.5 py-3">
+            <div className="osm-card-inset flex items-center justify-between gap-3 rounded-xl px-3.5 py-3">
               <div className="flex items-center gap-2.5">
                 <Flame
                   className={`h-4 w-4 ${
-                    opponentTrainingCamp ? "text-amber-400" : "text-slate-500"
+                    opponentTrainingCamp ? "text-[#FFB020]" : "text-sky-300/60"
                   }`}
                 />
                 <div>
-                  <p className="text-xs font-semibold text-slate-200">
+                  <p className="text-xs font-bold text-white">
                     Estágio Adversário Ativo
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-sky-200/70">
                     Aplica ajuste defensivo (+25% rival)
                   </p>
                 </div>
@@ -535,12 +552,12 @@ export default function ContraTaticasPage() {
                 onClick={() => setOpponentTrainingCamp((v) => !v)}
                 className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition ${
                   opponentTrainingCamp
-                    ? "border-amber-400 bg-amber-500"
-                    : "border-slate-700 bg-slate-800"
+                    ? "border-amber-300 bg-[#FFB020]"
+                    : "border-[#3589B8]/50 bg-[#051828]"
                 }`}
               >
                 <span
-                  className={`inline-block h-4 w-4 rounded-full bg-slate-950 transition-transform ${
+                  className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
                     opponentTrainingCamp ? "translate-x-5" : "translate-x-1"
                   }`}
                 />
@@ -550,7 +567,7 @@ export default function ContraTaticasPage() {
             <button
               type="submit"
               data-testid="calculate-tactics-button"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/15 transition hover:bg-emerald-400"
+              className="osm-pill-amber flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 font-display text-base font-extrabold tracking-wider uppercase transition"
             >
               <Zap className="h-4 w-4" />
               <span>Calcular Contra-Tática</span>

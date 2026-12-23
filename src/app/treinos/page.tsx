@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Bell, Dumbbell, Timer, Users } from "lucide-react";
+import { Bell, Timer, Users } from "lucide-react";
 import { useSlots } from "@/context/slot-context";
 import {
   evaluateSessionState,
@@ -18,6 +18,7 @@ import type {
 import { ZeroDowntimeView } from "@/components/training/zero-downtime-view";
 import { RotationQueueView } from "@/components/training/rotation-queue-view";
 import { AlertsConfigView } from "@/components/training/alerts-config-view";
+import { TrainingConeIcon } from "@/components/ui/osm-icons";
 
 type TrainingSubView = "zero-downtime" | "rotation" | "alerts";
 
@@ -81,7 +82,7 @@ export default function TreinosPage() {
     void refreshAll();
   }, [refreshAll]);
 
-  // Automatic Web Notification & Telegram dispatch for ENDING_SOON / IDLE_EXPIRED
+  // Automatic Web Notification & Telegram dispatch
   useEffect(() => {
     if (sessions.length === 0) return;
 
@@ -209,27 +210,27 @@ export default function TreinosPage() {
 
   return (
     <div className="space-y-5">
-      {/* Top Control Bar: Event Mode + Scope + 3 Sub-Tabs */}
-      <section className="space-y-4 rounded-2xl border border-slate-800/90 bg-[#0D141F] p-4 sm:p-5">
+      {/* Top Broadcast Control Bar */}
+      <section className="osm-card space-y-4 p-4 sm:p-5">
         <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
-          <div>
-            <div className="flex items-center gap-2">
-              <Dumbbell className="h-4 w-4 text-emerald-400" />
-              <span className="font-mono-tabular text-xs font-semibold tracking-wider text-emerald-400 uppercase">
+          <div className="flex items-center gap-3">
+            <TrainingConeIcon className="h-10 w-10" />
+            <div>
+              <span className="osm-card-gold-title text-xs">
                 Gestor de Treinos Zero Downtime
               </span>
+              <h2 className="font-display text-2xl leading-tight font-extrabold tracking-wide text-white uppercase">
+                Ciclos, Janela Segura & Rotação
+              </h2>
             </div>
-            <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-100 sm:text-xl">
-              Ciclos, Janela Segura & Rotação
-            </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Event Mode Selector */}
+            {/* Event Mode Contrasted Pills */}
             <div
               role="group"
               aria-label="Modo de Evento"
-              className="inline-flex rounded-xl border border-slate-800 bg-[#090F17] p-1"
+              className="osm-card-inset inline-flex rounded-xl p-1"
             >
               {TRAINING_EVENT_MODES.map((mode) => {
                 const active = config.eventMode === mode;
@@ -240,10 +241,10 @@ export default function TreinosPage() {
                     disabled={updatingMode}
                     data-testid={`event-mode-${mode}`}
                     onClick={() => void handleSwitchEventMode(mode)}
-                    className={`rounded-lg px-2.5 py-1.5 font-mono-tabular text-[11px] font-bold transition ${
+                    className={`rounded-lg px-3 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase transition ${
                       active
-                        ? "bg-emerald-500 text-slate-950"
-                        : "text-slate-400 hover:text-slate-200"
+                        ? "osm-pill-amber"
+                        : "text-sky-100/75 hover:text-white"
                     }`}
                   >
                     {EVENT_MODE_LABELS[mode]}
@@ -257,17 +258,10 @@ export default function TreinosPage() {
               type="button"
               onClick={() => setShowAllSlots((v) => !v)}
               data-testid="training-toggle-all-slots"
-              className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
-                showAllSlots
-                  ? "border-sky-500/50 bg-sky-500/15 text-sky-200"
-                  : "border-emerald-500/50 bg-emerald-500/15 text-emerald-200"
+              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 font-display text-xs font-extrabold tracking-wider uppercase transition ${
+                showAllSlots ? "osm-pill-cyan" : "osm-card-inset text-sky-100"
               }`}
             >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  showAllSlots ? "bg-sky-400" : "bg-emerald-400"
-                }`}
-              />
               <span>
                 {showAllSlots || !activeSlot
                   ? "Todos os Slots"
@@ -277,11 +271,11 @@ export default function TreinosPage() {
           </div>
         </div>
 
-        {/* 3-Tab Sub-Navigation */}
+        {/* 3-Tab Glossy Sub-Navigation */}
         <div
           role="tablist"
           aria-label="Vistas de Treinos"
-          className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-800 bg-[#090F17] p-1"
+          className="osm-card-inset grid grid-cols-3 gap-1.5 rounded-xl p-1"
         >
           <button
             type="button"
@@ -289,10 +283,10 @@ export default function TreinosPage() {
             aria-selected={subView === "zero-downtime"}
             data-testid="training-subtab-zero"
             onClick={() => setSubView("zero-downtime")}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-[11px] font-semibold transition sm:flex-row sm:gap-1.5 sm:px-2 sm:text-xs ${
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 font-display text-xs font-extrabold tracking-wider uppercase transition sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm ${
               subView === "zero-downtime"
-                ? "bg-emerald-500 text-slate-950 shadow"
-                : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
+                ? "osm-pill-amber"
+                : "text-sky-100/75 hover:bg-white/5 hover:text-white"
             }`}
           >
             <Timer className="h-3.5 w-3.5 shrink-0" />
@@ -306,10 +300,10 @@ export default function TreinosPage() {
             aria-selected={subView === "rotation"}
             data-testid="training-subtab-rotation"
             onClick={() => setSubView("rotation")}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-[11px] font-semibold transition sm:flex-row sm:gap-1.5 sm:px-2 sm:text-xs ${
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 font-display text-xs font-extrabold tracking-wider uppercase transition sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm ${
               subView === "rotation"
-                ? "bg-emerald-500 text-slate-950 shadow"
-                : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
+                ? "osm-pill-amber"
+                : "text-sky-100/75 hover:bg-white/5 hover:text-white"
             }`}
           >
             <Users className="h-3.5 w-3.5 shrink-0" />
@@ -323,10 +317,10 @@ export default function TreinosPage() {
             aria-selected={subView === "alerts"}
             data-testid="training-subtab-alerts"
             onClick={() => setSubView("alerts")}
-            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 text-[11px] font-semibold transition sm:flex-row sm:gap-1.5 sm:px-2 sm:text-xs ${
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1.5 py-2 font-display text-xs font-extrabold tracking-wider uppercase transition sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm ${
               subView === "alerts"
-                ? "bg-emerald-500 text-slate-950 shadow"
-                : "text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
+                ? "osm-pill-amber"
+                : "text-sky-100/75 hover:bg-white/5 hover:text-white"
             }`}
           >
             <Bell className="h-3.5 w-3.5 shrink-0" />

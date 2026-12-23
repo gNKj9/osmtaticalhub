@@ -8,7 +8,6 @@ import {
   Gauge,
   Tag,
   TrendingUp,
-  Zap,
 } from "lucide-react";
 import {
   calculateFlipSweetSpot,
@@ -16,6 +15,7 @@ import {
   type LiquiditySpeed,
 } from "@/lib/market-engine";
 import type { TransferDraft } from "@/components/market/list-transfer-modal";
+import { TransferArrowBadge } from "@/components/ui/osm-icons";
 
 interface FlipCalculatorViewProps {
   onListPlayer: (draft: TransferDraft) => void;
@@ -24,11 +24,11 @@ interface FlipCalculatorViewProps {
 function getLiquidityBadge(speed: LiquiditySpeed): string {
   switch (speed) {
     case "Rápida":
-      return "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
+      return "osm-pill-green";
     case "Moderada":
-      return "border-amber-500/40 bg-amber-500/15 text-amber-300";
+      return "osm-pill-amber";
     case "Lenta":
-      return "border-rose-500/40 bg-rose-500/15 text-rose-300";
+      return "border border-rose-400/60 bg-rose-600/80 text-white";
   }
 }
 
@@ -62,21 +62,24 @@ export function FlipCalculatorView({ onListPlayer }: FlipCalculatorViewProps) {
       data-testid="market-calculator-view"
     >
       {/* Input Form */}
-      <section className="h-fit space-y-5 rounded-2xl border border-slate-800/90 bg-[#0D141F] p-4 sm:p-5">
-        <div>
-          <span className="font-mono-tabular text-[11px] font-semibold tracking-wider text-emerald-400 uppercase">
-            Parâmetros da Operação
-          </span>
-          <h3 className="mt-0.5 text-base font-bold text-slate-100">
-            Sweet Spot de Revenda
-          </h3>
+      <section className="osm-card h-fit space-y-5 p-4 sm:p-5">
+        <div className="flex items-center gap-2.5 border-b border-[#3589B8]/30 pb-3">
+          <TransferArrowBadge className="h-7 w-7" />
+          <div>
+            <span className="osm-card-gold-title block text-xs">
+              Parâmetros da Operação
+            </span>
+            <h3 className="font-display text-lg font-extrabold tracking-wide text-white uppercase">
+              Sweet Spot de Revenda
+            </h3>
+          </div>
         </div>
 
         <div className="space-y-4">
           <div>
             <label
               htmlFor="calc-baseValue"
-              className="block text-xs font-semibold tracking-wide text-slate-300 uppercase"
+              className="block font-display text-xs font-bold tracking-wider text-sky-200 uppercase"
             >
               Valor Base do Jogador (M€)
             </label>
@@ -88,7 +91,7 @@ export function FlipCalculatorView({ onListPlayer }: FlipCalculatorViewProps) {
               min="0.1"
               value={baseValueStr}
               onChange={(e) => setBaseValueStr(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#090F17] px-3.5 py-2.5 font-mono-tabular text-base font-bold text-slate-100 focus:border-emerald-500 focus:outline-none"
+              className="osm-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 font-display text-xl font-extrabold font-mono-tabular"
             />
             <div className="mt-2 flex flex-wrap gap-1.5">
               {[4.5, 8.0, 14.0, 24.0].map((v) => (
@@ -99,7 +102,7 @@ export function FlipCalculatorView({ onListPlayer }: FlipCalculatorViewProps) {
                     setBaseValueStr(String(v));
                     setBuyPriceStr(String(Math.round(v * 1.1 * 10) / 10));
                   }}
-                  className="rounded-lg border border-slate-800 bg-[#090F17] px-2.5 py-1 font-mono-tabular text-[11px] text-slate-400 hover:border-emerald-500/40 hover:text-emerald-300"
+                  className="osm-card-inset rounded-lg px-2.5 py-1 font-mono-tabular text-xs font-bold text-sky-200 hover:border-[#20B0FA] hover:text-white"
                 >
                   {v.toFixed(1)}M€
                 </button>
@@ -111,7 +114,7 @@ export function FlipCalculatorView({ onListPlayer }: FlipCalculatorViewProps) {
             <div>
               <label
                 htmlFor="calc-buyPrice"
-                className="block text-xs font-semibold tracking-wide text-slate-300 uppercase"
+                className="block font-display text-xs font-bold tracking-wider text-sky-200 uppercase"
               >
                 Preço de Compra (M€)
               </label>
@@ -123,14 +126,14 @@ export function FlipCalculatorView({ onListPlayer }: FlipCalculatorViewProps) {
                 min="0.1"
                 value={buyPriceStr}
                 onChange={(e) => setBuyPriceStr(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#090F17] px-3.5 py-2.5 font-mono-tabular text-base font-bold text-slate-100 focus:border-emerald-500 focus:outline-none"
+                className="osm-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 font-display text-xl font-extrabold font-mono-tabular"
               />
             </div>
 
             <div>
               <label
                 htmlFor="calc-age"
-                className="block text-xs font-semibold tracking-wide text-slate-300 uppercase"
+                className="block font-display text-xs font-bold tracking-wider text-sky-200 uppercase"
               >
                 Idade
               </label>
@@ -142,24 +145,24 @@ export function FlipCalculatorView({ onListPlayer }: FlipCalculatorViewProps) {
                 max="45"
                 value={ageStr}
                 onChange={(e) => setAgeStr(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#090F17] px-3.5 py-2.5 font-mono-tabular text-base font-bold text-slate-100 focus:border-emerald-500 focus:outline-none"
+                className="osm-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 font-display text-xl font-extrabold font-mono-tabular"
               />
             </div>
           </div>
 
           {/* Transfer Madness Event Toggle */}
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#090F17] px-3.5 py-3">
+          <div className="osm-card-inset flex items-center justify-between gap-3 rounded-xl px-3.5 py-3">
             <div className="flex items-center gap-2.5">
               <Flame
                 className={`h-4 w-4 ${
-                  isTransferMadness ? "text-amber-400" : "text-slate-500"
+                  isTransferMadness ? "text-[#FFB020]" : "text-sky-300/60"
                 }`}
               />
               <div>
-                <p className="text-xs font-semibold text-slate-200">
+                <p className="text-xs font-bold text-white">
                   Evento Transfer Madness
                 </p>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-sky-200/70">
                   Sobe multiplicadores mantendo teto 2.5×
                 </p>
               </div>
@@ -173,12 +176,12 @@ export function FlipCalculatorView({ onListPlayer }: FlipCalculatorViewProps) {
               onClick={() => setIsTransferMadness((v) => !v)}
               className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition ${
                 isTransferMadness
-                  ? "border-amber-400 bg-amber-500"
-                  : "border-slate-700 bg-slate-800"
+                  ? "border-amber-300 bg-[#FFB020]"
+                  : "border-[#3589B8]/50 bg-[#051828]"
               }`}
             >
               <span
-                className={`inline-block h-4 w-4 rounded-full bg-slate-950 transition-transform ${
+                className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
                   isTransferMadness ? "translate-x-5" : "translate-x-1"
                 }`}
               />
@@ -187,26 +190,28 @@ export function FlipCalculatorView({ onListPlayer }: FlipCalculatorViewProps) {
         </div>
       </section>
 
-      {/* Output Result Card */}
+      {/* Output Result Card with Golden Rim */}
       <div className="space-y-4">
         <section
           data-testid="flip-result-card"
-          className="rounded-2xl border border-emerald-500/40 bg-[#0E1722] p-4 shadow-[0_0_28px_rgba(16,185,129,0.08)] sm:p-6"
+          className="osm-card p-4 ring-2 ring-[#F5B82E]/70 shadow-[0_0_28px_rgba(245,184,46,0.18)] sm:p-6"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[11px] font-bold text-slate-950">
-                <Zap className="h-3 w-3" />
-                Sweet Spot Calculado
-              </span>
-              <span className="rounded-md border border-slate-700 bg-slate-900/90 px-2 py-0.5 font-mono-tabular text-[11px] text-slate-400">
-                Faixa {result.tierLabel}
-              </span>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#3589B8]/35 pb-4">
+            <div className="flex items-center gap-2.5">
+              <TransferArrowBadge className="h-8 w-8" />
+              <div>
+                <h3 className="osm-card-gold-title text-lg">
+                  Sweet Spot Calculado
+                </h3>
+                <span className="font-mono-tabular text-[11px] text-sky-200/80">
+                  Faixa de liquidez {result.tierLabel}
+                </span>
+              </div>
             </div>
 
             <span
               data-testid="liquidity-badge"
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold ${getLiquidityBadge(
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-display text-xs font-extrabold tracking-wider uppercase ${getLiquidityBadge(
                 result.liquidity
               )}`}
             >
@@ -217,72 +222,72 @@ export function FlipCalculatorView({ onListPlayer }: FlipCalculatorViewProps) {
 
           {/* Primary Metrics Grid */}
           <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="rounded-xl border border-emerald-500/35 bg-[#090F17] p-3.5">
-              <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+            <div className="osm-card-inset rounded-xl border-[#F5B82E]/50 p-3.5">
+              <span className="font-display text-[11px] font-bold tracking-wider text-[#F5B82E] uppercase">
                 Preço Ótimo
               </span>
               <p
                 data-testid="optimal-price-value"
-                className="mt-1 font-mono-tabular text-2xl font-extrabold text-emerald-400"
+                className="mt-1 font-display text-3xl font-extrabold text-[#F5B82E] font-mono-tabular"
               >
                 {result.optimalPrice.toFixed(2)}M€
               </p>
-              <span className="font-mono-tabular text-[11px] text-slate-500">
+              <span className="font-mono-tabular text-[11px] text-sky-200/75">
                 {result.effectiveMultiplier.toFixed(2)}× valor base
               </span>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#090F17] p-3.5">
-              <span className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+            <div className="osm-card-inset rounded-xl p-3.5">
+              <span className="font-display text-[11px] font-bold tracking-wider text-sky-200/80 uppercase">
                 Teto OSM (2.5×)
               </span>
               <p
                 data-testid="max-price-value"
-                className="mt-1 font-mono-tabular text-2xl font-extrabold text-slate-100"
+                className="mt-1 font-display text-3xl font-extrabold text-white font-mono-tabular"
               >
                 {result.maxPrice.toFixed(2)}M€
               </p>
-              <span className="font-mono-tabular text-[11px] text-slate-500">
+              <span className="font-mono-tabular text-[11px] text-sky-200/75">
                 Lucro máx. {result.maxProfit >= 0 ? "+" : ""}
                 {result.maxProfit.toFixed(1)}M€
               </span>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#090F17] p-3.5">
-              <span className="flex items-center gap-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                <Coins className="h-3 w-3 text-emerald-400" />
+            <div className="osm-card-inset rounded-xl p-3.5">
+              <span className="flex items-center gap-1 font-display text-[11px] font-bold tracking-wider text-sky-200/80 uppercase">
+                <Coins className="h-3 w-3 text-[#4CC827]" />
                 Lucro Estimado
               </span>
               <p
                 data-testid="estimated-profit-value"
-                className={`mt-1 font-mono-tabular text-2xl font-extrabold ${
+                className={`mt-1 font-display text-3xl font-extrabold font-mono-tabular ${
                   result.estimatedProfit >= 0
-                    ? "text-emerald-300"
+                    ? "text-[#4CC827]"
                     : "text-rose-400"
                 }`}
               >
                 {result.estimatedProfit >= 0 ? "+" : ""}
                 {result.estimatedProfit.toFixed(2)}M€
               </p>
-              <span className="font-mono-tabular text-[11px] text-slate-500">
+              <span className="font-mono-tabular text-[11px] text-sky-200/75">
                 Compra {result.buyToBaseRatio.toFixed(2)}× base
               </span>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-[#090F17] p-3.5">
-              <span className="flex items-center gap-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                <TrendingUp className="h-3 w-3 text-sky-400" />
+            <div className="osm-card-inset rounded-xl p-3.5">
+              <span className="flex items-center gap-1 font-display text-[11px] font-bold tracking-wider text-sky-200/80 uppercase">
+                <TrendingUp className="h-3 w-3 text-[#38C4FF]" />
                 ROI Estimado
               </span>
               <p
                 data-testid="estimated-roi-value"
-                className={`mt-1 font-mono-tabular text-2xl font-extrabold ${
-                  result.estimatedRoi >= 0 ? "text-sky-300" : "text-rose-400"
+                className={`mt-1 font-display text-3xl font-extrabold font-mono-tabular ${
+                  result.estimatedRoi >= 0 ? "text-[#38C4FF]" : "text-rose-400"
                 }`}
               >
                 {result.estimatedRoi.toFixed(1)}%
               </p>
-              <span className="font-mono-tabular text-[11px] text-slate-500">
+              <span className="font-mono-tabular text-[11px] text-sky-200/75">
                 Retorno s/ capital
               </span>
             </div>
@@ -296,8 +301,8 @@ export function FlipCalculatorView({ onListPlayer }: FlipCalculatorViewProps) {
                   key={alert}
                   className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ${
                     result.isExpensiveBuy && alert.includes("Compra")
-                      ? "border-rose-500/40 bg-rose-500/10 text-rose-200"
-                      : "border-amber-500/35 bg-amber-500/10 text-amber-200"
+                      ? "border-rose-400/50 bg-rose-950/55 text-rose-100"
+                      : "border-[#FFB020]/50 bg-[#FFB020]/15 text-amber-100"
                   }`}
                 >
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -320,7 +325,7 @@ export function FlipCalculatorView({ onListPlayer }: FlipCalculatorViewProps) {
                   listPrice: result.optimalPrice,
                 })
               }
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/15 transition hover:bg-emerald-400"
+              className="osm-pill-amber flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 font-display text-base font-extrabold tracking-wider uppercase transition"
             >
               <Tag className="h-4 w-4" />
               <span>
@@ -330,13 +335,13 @@ export function FlipCalculatorView({ onListPlayer }: FlipCalculatorViewProps) {
           </div>
         </section>
 
-        {/* Liquidity Tiers Quick Reference */}
-        <section className="rounded-2xl border border-slate-800/90 bg-[#0D141F] p-4">
+        {/* Liquidity Tiers Reference */}
+        <section className="osm-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-xs font-bold tracking-wider text-slate-300 uppercase">
+            <h4 className="osm-card-gold-title text-sm">
               Tabela de Liquidez Calibrável
             </h4>
-            <code className="rounded border border-slate-800 bg-[#090F17] px-2 py-0.5 font-mono-tabular text-[10px] text-slate-400">
+            <code className="osm-card-inset rounded px-2 py-0.5 font-mono-tabular text-[10px] text-sky-200">
               src/data/market-rules.json
             </code>
           </div>
@@ -346,17 +351,17 @@ export function FlipCalculatorView({ onListPlayer }: FlipCalculatorViewProps) {
                 key={tier.id}
                 className={`rounded-xl border p-2.5 text-xs ${
                   result.tierLabel === tier.label
-                    ? "border-emerald-500/45 bg-emerald-500/10"
-                    : "border-slate-800 bg-[#090F17]"
+                    ? "border-[#F5B82E] bg-[#F5B82E]/15"
+                    : "osm-card-inset"
                 }`}
               >
-                <span className="font-mono-tabular text-[11px] font-bold text-slate-200">
+                <span className="font-display text-sm font-extrabold text-white font-mono-tabular">
                   {tier.label}
                 </span>
-                <p className="mt-1 font-mono-tabular text-xs text-emerald-400">
+                <p className="mt-1 font-mono-tabular text-xs font-bold text-[#38C4FF]">
                   Normal: {tier.normalMultiplier.toFixed(2)}×
                 </p>
-                <p className="font-mono-tabular text-[11px] text-amber-300">
+                <p className="font-mono-tabular text-[11px] font-bold text-[#FFB020]">
                   Madness: {tier.madnessMultiplier.toFixed(2)}×
                 </p>
               </div>
