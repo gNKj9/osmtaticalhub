@@ -1,0 +1,52 @@
+{
+  "metaVersion": "2026.1-market-sprint3",
+  "description": "Regras calibráveis de flipping e faixas de liquidez do mercado OSM. Edita os multiplicadores e limiares conforme a velocidade atual da engine de transferências.",
+  "maxMultiplier": 2.5,
+  "maxTransferSlots": 4,
+  "stuckHoursThreshold": 24,
+  "expensiveBuyThresholdRatio": 1.35,
+  "ageAdjustments": {
+    "youngMaxAge": 23,
+    "youngMultiplierDelta": 0.05,
+    "veteranMinAge": 30,
+    "veteranMultiplierDelta": -0.08
+  },
+  "tiers": [
+    {
+      "id": "micro",
+      "label": "< 6M€",
+      "maxBaseValue": 6,
+      "normalMultiplier": 2.45,
+      "madnessMultiplier": 2.5,
+      "normalLiquidity": "Rápida",
+      "madnessLiquidity": "Rápida"
+    },
+    {
+      "id": "mid",
+      "label": "6M€ – 12M€",
+      "maxBaseValue": 12,
+      "normalMultiplier": 2.2,
+      "madnessMultiplier": 2.45,
+      "normalLiquidity": "Rápida",
+      "madnessLiquidity": "Rápida"
+    },
+    {
+      "id": "upper",
+      "label": "12M€ – 20M€",
+      "maxBaseValue": 20,
+      "normalMultiplier": 1.9,
+      "madnessMultiplier": 2.3,
+      "normalLiquidity": "Moderada",
+      "madnessLiquidity": "Rápida"
+    },
+    {
+      "id": "premium",
+      "label": "> 20M€",
+      "maxBaseValue": null,
+      "normalMultiplier": 1.65,
+      "madnessMultiplier": 2.15,
+      "normalLiquidity": "Lenta",
+      "madnessLiquidity": "Moderada"
+    }
+  ]
+}

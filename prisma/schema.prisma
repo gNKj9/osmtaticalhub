@@ -1,0 +1,150 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Slot {
+  id             String                @id @default(cuid())
+  slotNumber     Int                   @unique
+  clubName       String
+  league         String
+  objective      String
+  squadValue     Float
+  simulationTime String
+  isActive       Boolean               @default(false)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  matches        MatchLog[]
+  transfers      TransferTrade[]
+  trainings      TrainingSession[]
+  trainingQueue  TrainingQueuePlayer[]
+}
+
+model MatchLog {
+  id                String   @id @default(cuid())
+  slotId            String
+  slot              Slot     @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  createdAt         DateTime @default(now())
+  matchDate         DateTime @default(now())
+
+  // Contexto do adversário
+  opponentName      String
+  opponentFormation String
+  opponentStyle     String
+  isHome            Boolean
+  stadiumLevel      Int
+  strengthDiff      String
+  refereeColor      String
+  opponentCamp      Boolean
+
+  // Tática aplicada
+  usedFormation     String
+  usedStyle         String
+  usedMarking       String
+  usedOffside       Boolean
+  usedAggression    String
+  sliderPressing    Int
+  sliderStyle       Int
+  sliderTempo       Int
+  usedCamp          Boolean  @default(false)
+  sourcePreset      String   // "principal" | "conservadora" | "ofensiva" | "manual"
+
+  // Resultado (opcional para guardar como "Pendente")
+  status            String   @default("PENDING") // "PENDING" | "COMPLETED"
+  goalsFor          Int?
+  goalsAgainst      Int?
+  shotsFor          Int?
+  shotsAgainst      Int?
+  possessionFor     Int?
+  notes             String?
+
+  @@index([slotId, matchDate])
+  @@index([status])
+  @@index([opponentFormation])
+  @@index([usedFormation])
+}
+
+model TransferTrade {
+  id         String    @id @default(cuid())
+  slotId     String
+  slot       Slot      @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  // Dados do jogador
+  playerName String
+  position   String    // "ATA" | "MED" | "DEF" | "GR"
+  age        Int
+  overall    Int
+
+  // Valores em M€
+  baseValue  Float
+  buyPrice   Float
+  listPrice  Float
+  soldPrice  Float?
+
+  // Estado
+  status     String    @default("LISTED") // "LISTED" | "SOLD"
+  listedAt   DateTime  @default(now())
+  soldAt     DateTime?
+  notes      String?
+
+  @@index([slotId, status])
+  @@index([listedAt])
+  @@index([soldAt])
+}
+
+model TrainingSession {
+  id              String   @id @default(cuid())
+  slotId          String
+  slot            Slot     @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  sector          String   // "ATA" | "MED" | "DEF" | "GR"
+  playerName      String
+  playerAge       Int
+  overall         Int
+  isStarter       Boolean
+
+  durationMinutes Int      // 480 (8h), 240 (4h), 120 (2h)
+  startedAt       DateTime
+  endsAt          DateTime
+  status          String   @default("ACTIVE") // "ACTIVE" | "COMPLETED" | "CANCELLED"
+
+  notifiedLead    Boolean  @default(false)
+  notifiedDone    Boolean  @default(false)
+
+  @@index([slotId, sector, status])
+  @@index([status, endsAt])
+}
+
+model TrainingQueuePlayer {
+  id         String   @id @default(cuid())
+  slotId     String
+  slot       Slot     @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  sector     String   // "ATA" | "MED" | "DEF" | "GR"
+  playerName String
+  playerAge  Int
+  overall    Int
+  isStarter  Boolean
+  priority   Int      @default(1) // 1 = Máxima, 2 = Alta, 3 = Normal
+  createdAt  DateTime @default(now())
+
+  @@index([slotId, sector])
+}
+
+model TrainingConfig {
+  id                    Int      @id @default(1)
+  eventMode             String   @default("NORMAL_8H") // "NORMAL_8H" | "EVENT_4H" | "EVENT_2H"
+  alertLeadMinutes      Int      @default(5)
+  browserAlertsEnabled  Boolean  @default(true)
+  telegramAlertsEnabled Boolean  @default(false)
+  telegramChatId        String?
+  updatedAt             DateTime @updatedAt
+}

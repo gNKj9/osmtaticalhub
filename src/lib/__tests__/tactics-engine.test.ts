@@ -1,0 +1,360 @@
+import { describe, expect, it } from "vitest";
+import {
+  calculateCounterTactic,
+  DEFAULT_TACTICS_MATRIX,
+  getSliderDescriptor,
+} from "@/lib/tactics-engine";
+import {
+  OPPONENT_FORMATIONS,
+  type RefereeSeverity,
+  type TacticalInput,
+  type TacticsMatrixConfig,
+} from "@/lib/tactics-types";
+
+describe("OSM Dynamic Counter-Tactics Engine", () => {
+  it("1. Away vs superior 4-3-3A opponent with Red referee, Stadium Lv 3 and active Training Camp", () => {
+    const result = calculateCounterTactic({
+      opponentFormation: "4-3-3A",
+      opponentStyle: "Pelas Alas",
+      venue: "Fora",
+      opponentStadiumLevel: 3,
+      squadStrength: "Inferior",
+      refereeSeverity: "Vermelho",
+      opponentTrainingCamp: true,
+    });
+
+    expect(result.profileUsed).toBe("underdog");
+    expect(result.primary.formation).toBe("4-5-1");
+    expect(result.primary.playStyle).toBe("Remate de Longe");
+    expect(result.primary.aggression).toBe("Cuidadoso");
+    expect(result.primary.offsideTrap).toBe(false);
+    expect(result.primary.lineInstructions.midfield).toBe("Proteger a Defesa");
+    expect(result.primary.sliders.pressing).toBeLessThan(35);
+    expect(result.primary.sliders.style).toBeLessThan(25);
+    expect(result.alerts.some((a) => a.includes("Estágio"))).toBe(true);
+    expect(result.alerts.some((a) => a.includes("Estádio adversário Nível 3"))).toBe(true);
+    expect(result.alerts.some((a) => a.includes("Árbitro Vermelho"))).toBe(true);
+  });
+
+  it("2. Home vs much weaker 4-3-3A with Green referee selects attacking 4-3-3B and Bruto aggression", () => {
+    const result = calculateCounterTactic({
+      opponentFormation: "4-3-3A",
+      opponentStyle: "Jogo de Passes",
+      venue: "Casa",
+      opponentStadiumLevel: 0,
+      squadStrength: "Muito Superior",
+      refereeSeverity: "Verde",
+      opponentTrainingCamp: false,
+    });
+
+    expect(result.profileUsed).toBe("favorable");
+    expect(result.primary.formation).toBe("4-3-3B");
+    expect(result.primary.playStyle).toBe("Pelas Alas");
+    expect(result.primary.aggression).toBe("Bruto");
+    expect(result.primary.sliders.pressing).toBeGreaterThanOrEqual(80);
+    expect(result.primary.sliders.style).toBeGreaterThanOrEqual(80);
+    expect(result.appliedModifiers.opponentStadium).toEqual({
+      pressing: 0,
+      style: 0,
+      tempo: 0,
+    });
+  });
+
+  it("3. Opponent stadium level only penalizes away matches and scales from 0 to 3", () => {
+    const baseAway: TacticalInput = {
+      opponentFormation: "4-4-2B",
+      opponentStyle: "Jogo de Passes",
+      venue: "Fora",
+      opponentStadiumLevel: 0,
+      squadStrength: "Superior",
+      refereeSeverity: "Azul",
+      opponentTrainingCamp: false,
+    };
+
+    const awayLv0 = calculateCounterTactic({ ...baseAway, opponentStadiumLevel: 0 });
+    const awayLv3 = calculateCounterTactic({ ...baseAway, opponentStadiumLevel: 3 });
+
+    expect(awayLv3.primary.sliders.pressing).toBeLessThan(
+      awayLv0.primary.sliders.pressing
+    );
+    expect(awayLv3.primary.sliders.style).toBeLessThan(
+      awayLv0.primary.sliders.style
+    );
+    expect(awayLv3.primary.sliders.tempo).toBeLessThan(
+      awayLv0.primary.sliders.tempo
+    );
+
+    const homeLv0 = calculateCounterTactic({
+      ...baseAway,
+      venue: "Casa",
+      opponentStadiumLevel: 0,
+    });
+    const homeLv3 = calculateCounterTactic({
+      ...baseAway,
+      venue: "Casa",
+      opponentStadiumLevel: 3,
+    });
+    expect(homeLv0.primary.sliders).toEqual(homeLv3.primary.sliders);
+  });
+
+  it("4. Training Camp active reduces sliders, disables offside trap, and triggers alert", () => {
+    const withoutCamp = calculateCounterTactic({
+      opponentFormation: "5-3-1-1",
+      opponentStyle: "Remate de Longe",
+      venue: "Casa",
+      opponentStadiumLevel: 1,
+      squadStrength: "Superior",
+      refereeSeverity: "Amarelo",
+      opponentTrainingCamp: false,
+    });
+
+    const withCamp = calculateCounterTactic({
+      opponentFormation: "5-3-1-1",
+      opponentStyle: "Remate de Longe",
+      venue: "Casa",
+      opponentStadiumLevel: 1,
+      squadStrength: "Superior",
+      refereeSeverity: "Amarelo",
+      opponentTrainingCamp: true,
+    });
+
+    expect(withCamp.primary.sliders.pressing).toBeLessThan(
+      withoutCamp.primary.sliders.pressing
+    );
+    expect(withCamp.primary.sliders.style).toBeLessThan(
+      withoutCamp.primary.sliders.style
+    );
+    expect(withCamp.primary.offsideTrap).toBe(false);
+    expect(withCamp.alerts.some((a) => a.includes("Estágio"))).toBe(true);
+    expect(withoutCamp.alerts.some((a) => a.includes("Estágio"))).toBe(false);
+  });
+
+  it("5. Maps all 5 referee severity colors to expected OSM aggression levels", () => {
+    const expected: Record<RefereeSeverity, string> = {
+      Verde: "Bruto",
+      Azul: "Agressivo",
+      Amarelo: "Agressivo",
+      Laranja: "Normal",
+      Vermelho: "Cuidadoso",
+    };
+
+    for (const [severity, aggression] of Object.entries(expected)) {
+      const result = calculateCounterTactic({
+        opponentFormation: "4-4-2A",
+        opponentStyle: "Pelas Alas",
+        venue: "Casa",
+        opponentStadiumLevel: 0,
+        squadStrength: "Equilibrado",
+        refereeSeverity: severity as RefereeSeverity,
+        opponentTrainingCamp: false,
+      });
+
+      expect(result.primary.aggression).toBe(aggression);
+    }
+  });
+
+  it("6. Supports all 13 opponent formations with valid outputs and rationales", () => {
+    for (const formation of OPPONENT_FORMATIONS) {
+      const result = calculateCounterTactic({
+        opponentFormation: formation,
+        opponentStyle: "Jogo de Passes",
+        venue: "Casa",
+        opponentStadiumLevel: 1,
+        squadStrength: "Equilibrado",
+        refereeSeverity: "Azul",
+        opponentTrainingCamp: false,
+      });
+
+      expect(OPPONENT_FORMATIONS).toContain(result.primary.formation);
+      expect(result.primary.rationale.length).toBeGreaterThan(20);
+      expect(result.conservative.rationale.length).toBeGreaterThan(20);
+      expect(result.offensive.rationale.length).toBeGreaterThan(20);
+    }
+  });
+
+  it("7. Strictly clamps all sliders within [0, 100] under extreme positive and negative inputs", () => {
+    const extremeLow = calculateCounterTactic({
+      opponentFormation: "4-3-3B",
+      opponentStyle: "Contra-ataque",
+      venue: "Fora",
+      opponentStadiumLevel: 3,
+      squadStrength: "Muito Inferior",
+      refereeSeverity: "Vermelho",
+      opponentTrainingCamp: true,
+    });
+
+    const extremeHigh = calculateCounterTactic({
+      opponentFormation: "6-3-1",
+      opponentStyle: "Remate de Longe",
+      venue: "Casa",
+      opponentStadiumLevel: 0,
+      squadStrength: "Muito Superior",
+      refereeSeverity: "Verde",
+      opponentTrainingCamp: false,
+    });
+
+    for (const setup of [
+      extremeLow.primary,
+      extremeLow.conservative,
+      extremeLow.offensive,
+      extremeHigh.primary,
+      extremeHigh.conservative,
+      extremeHigh.offensive,
+    ]) {
+      expect(setup.sliders.pressing).toBeGreaterThanOrEqual(0);
+      expect(setup.sliders.pressing).toBeLessThanOrEqual(100);
+      expect(setup.sliders.style).toBeGreaterThanOrEqual(0);
+      expect(setup.sliders.style).toBeLessThanOrEqual(100);
+      expect(setup.sliders.tempo).toBeGreaterThanOrEqual(0);
+      expect(setup.sliders.tempo).toBeLessThanOrEqual(100);
+    }
+  });
+
+  it("8. Conservative alternative is never more aggressive in sliders than Primary, and Offensive is never less", () => {
+    const scenarios: TacticalInput[] = [
+      {
+        opponentFormation: "4-5-1",
+        opponentStyle: "Remate de Longe",
+        venue: "Casa",
+        opponentStadiumLevel: 2,
+        squadStrength: "Superior",
+        refereeSeverity: "Amarelo",
+        opponentTrainingCamp: false,
+      },
+      {
+        opponentFormation: "3-4-3A",
+        opponentStyle: "Pelas Alas",
+        venue: "Fora",
+        opponentStadiumLevel: 2,
+        squadStrength: "Inferior",
+        refereeSeverity: "Laranja",
+        opponentTrainingCamp: false,
+      },
+      {
+        opponentFormation: "5-2-3A",
+        opponentStyle: "Contra-ataque",
+        venue: "Fora",
+        opponentStadiumLevel: 1,
+        squadStrength: "Equilibrado",
+        refereeSeverity: "Azul",
+        opponentTrainingCamp: true,
+      },
+    ];
+
+    for (const scenario of scenarios) {
+      const result = calculateCounterTactic(scenario);
+
+      expect(result.conservative.sliders.pressing).toBeLessThanOrEqual(
+        result.primary.sliders.pressing
+      );
+      expect(result.conservative.sliders.style).toBeLessThanOrEqual(
+        result.primary.sliders.style
+      );
+      expect(result.offensive.sliders.pressing).toBeGreaterThanOrEqual(
+        result.primary.sliders.pressing
+      );
+      expect(result.offensive.sliders.style).toBeGreaterThanOrEqual(
+        result.primary.sliders.style
+      );
+    }
+  });
+
+  it("9. Contra-ataque and Bola Longa force offside trap OFF and Zona marking", () => {
+    const vsCounter = calculateCounterTactic({
+      opponentFormation: "5-3-1-1",
+      opponentStyle: "Contra-ataque",
+      venue: "Casa",
+      opponentStadiumLevel: 0,
+      squadStrength: "Muito Superior",
+      refereeSeverity: "Verde",
+      opponentTrainingCamp: false,
+    });
+
+    const vsLongBall = calculateCounterTactic({
+      opponentFormation: "4-4-2A",
+      opponentStyle: "Bola Longa",
+      venue: "Casa",
+      opponentStadiumLevel: 0,
+      squadStrength: "Superior",
+      refereeSeverity: "Azul",
+      opponentTrainingCamp: false,
+    });
+
+    expect(vsCounter.primary.offsideTrap).toBe(false);
+    expect(vsCounter.offensive.offsideTrap).toBe(false);
+    expect(vsCounter.primary.marking).toBe("Zona");
+
+    expect(vsLongBall.primary.offsideTrap).toBe(false);
+    expect(vsLongBall.offensive.offsideTrap).toBe(false);
+    expect(vsLongBall.primary.marking).toBe("Zona");
+  });
+
+  it("10. Ultra-defensive 6-3-1 opponent triggers 3-4-3B attacking overload when superior at home", () => {
+    const result = calculateCounterTactic({
+      opponentFormation: "6-3-1",
+      opponentStyle: "Contra-ataque",
+      venue: "Casa",
+      opponentStadiumLevel: 0,
+      squadStrength: "Muito Superior",
+      refereeSeverity: "Verde",
+      opponentTrainingCamp: false,
+    });
+
+    expect(result.profileUsed).toBe("favorable");
+    expect(result.primary.formation).toBe("3-4-3B");
+    expect(result.primary.playStyle).toBe("Pelas Alas");
+    expect(result.primary.lineInstructions.midfield).toBe("Avançar");
+  });
+
+  it("11. Equilibrado away at Stadium Lv 2 switches to underdog profile for safety", () => {
+    const result = calculateCounterTactic({
+      opponentFormation: "4-2-3-1",
+      opponentStyle: "Remate de Longe",
+      venue: "Fora",
+      opponentStadiumLevel: 2,
+      squadStrength: "Equilibrado",
+      refereeSeverity: "Laranja",
+      opponentTrainingCamp: false,
+    });
+
+    expect(result.profileUsed).toBe("underdog");
+    expect(result.primary.formation).toBe("5-3-1-1");
+    expect(result.primary.aggression).toBe("Normal");
+  });
+
+  it("12. Supports custom JSON matrix calibration override without code changes", () => {
+    const customConfig: TacticsMatrixConfig = structuredClone(
+      DEFAULT_TACTICS_MATRIX
+    );
+    customConfig.refereeAggression.Amarelo.primary = "Normal";
+    customConfig.formations["4-3-3A"].favorable.formation = "4-4-2B";
+    customConfig.formations["4-3-3A"].favorable.playStyle = "Jogo de Passes";
+
+    const result = calculateCounterTactic(
+      {
+        opponentFormation: "4-3-3A",
+        opponentStyle: "Pelas Alas",
+        venue: "Casa",
+        opponentStadiumLevel: 0,
+        squadStrength: "Superior",
+        refereeSeverity: "Amarelo",
+        opponentTrainingCamp: false,
+      },
+      customConfig
+    );
+
+    expect(result.primary.formation).toBe("4-4-2B");
+    expect(result.primary.playStyle).toBe("Jogo de Passes");
+    expect(result.primary.aggression).toBe("Normal");
+  });
+
+  it("13. Returns accurate human-readable OSM slider labels across full 0-100 range", () => {
+    expect(getSliderDescriptor("pressing", 10)).toBe("Recuado");
+    expect(getSliderDescriptor("pressing", 50)).toBe("Equilibrado");
+    expect(getSliderDescriptor("pressing", 88)).toBe("Pressão Total");
+    expect(getSliderDescriptor("style", 15)).toBe("Autocarro");
+    expect(getSliderDescriptor("style", 70)).toBe("Ofensivo");
+    expect(getSliderDescriptor("tempo", 75)).toBe("Passe Rápido");
+    expect(getSliderDescriptor("tempo", 90)).toBe("Um Toque");
+  });
+});

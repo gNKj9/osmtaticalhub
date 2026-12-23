@@ -1,0 +1,163 @@
+{
+  "metaVersion": "2026.1-scout-sprint3",
+  "positions": [
+    {
+      "code": "ATA",
+      "label": "Avançado",
+      "styles": ["Qualquer", "Extremo", "Ponta de Lança", "Segundo Avançado"]
+    },
+    {
+      "code": "MED",
+      "label": "Médio",
+      "styles": [
+        "Qualquer",
+        "Médio Defensivo",
+        "Médio Centro",
+        "Médio Ofensivo",
+        "Médio Lateral"
+      ]
+    },
+    {
+      "code": "DEF",
+      "label": "Defesa",
+      "styles": [
+        "Qualquer",
+        "Defesa Central",
+        "Lateral Ofensivo",
+        "Lateral Defensivo"
+      ]
+    },
+    {
+      "code": "GR",
+      "label": "Guarda-Redes",
+      "styles": ["Guarda-Redes"]
+    }
+  ],
+  "qualities": [
+    { "id": "< 75", "label": "< 75", "minM": 1.8, "maxM": 4.8 },
+    { "id": "75–79", "label": "75–79", "minM": 4.5, "maxM": 9.5 },
+    { "id": "80–84", "label": "80–84", "minM": 9.5, "maxM": 18.5 },
+    { "id": "85+", "label": "85+", "minM": 19.0, "maxM": 42.0 }
+  ],
+  "ages": [
+    { "id": "< 25", "label": "Jovem (< 25)", "valueFactor": 1.15 },
+    { "id": "25–29", "label": "Auge (25–29)", "valueFactor": 1.0 },
+    { "id": "30+", "label": "Veterano (30+)", "valueFactor": 0.78 }
+  ],
+  "leagues": [
+    "Qualquer",
+    "Inglaterra",
+    "Espanha",
+    "Itália",
+    "Alemanha",
+    "França",
+    "Portugal",
+    "Países Baixos",
+    "Brasil",
+    "Argentina"
+  ],
+  "nationalities": [
+    "Qualquer",
+    "Brasil",
+    "França",
+    "Espanha",
+    "Inglaterra",
+    "Portugal",
+    "Argentina",
+    "Alemanha",
+    "Países Baixos",
+    "Itália"
+  ],
+  "presets": [
+    {
+      "id": "jovens-flipping",
+      "name": "Jovens Flipping Rápido",
+      "badge": "Alta Liquidez",
+      "description": "Alvos baratos sub-25 para rodar rápido nos 4 slots perto de 2.4×.",
+      "criteria": {
+        "position": "ATA",
+        "style": "Extremo",
+        "quality": "75–79",
+        "age": "< 25",
+        "league": "Qualquer",
+        "nationality": "Brasil"
+      },
+      "tip": "Compra perto do valor base e lista entre 2.35× e 2.5× para liquidez máxima."
+    },
+    {
+      "id": "titulares-80-84",
+      "name": "Titulares Custo-Benefício 80–84",
+      "badge": "Equilíbrio",
+      "description": "Reforços imediatos para titularidade ou revenda segura na faixa 10–18M€.",
+      "criteria": {
+        "position": "MED",
+        "style": "Médio Centro",
+        "quality": "80–84",
+        "age": "< 25",
+        "league": "Qualquer",
+        "nationality": "Qualquer"
+      },
+      "tip": "Excelentes para evoluir no treino antes de revender ou fixar no onze base."
+    },
+    {
+      "id": "estrelas-85",
+      "name": "Estrelas 85+",
+      "badge": "Topo",
+      "description": "Jogadores de elite para elevar rapidamente o rating médio do plantel.",
+      "criteria": {
+        "position": "ATA",
+        "style": "Ponta de Lança",
+        "quality": "85+",
+        "age": "< 25",
+        "league": "Inglaterra",
+        "nationality": "Qualquer"
+      },
+      "tip": "Evita usar estrelas >25M€ para flipping rápido fora de Transfer Madness."
+    },
+    {
+      "id": "gr-jovem",
+      "name": "Guarda-Redes Jovem",
+      "badge": "Treino + Valor",
+      "description": "GR sub-25 com ótima margem de evolução nas sessões de treino diárias.",
+      "criteria": {
+        "position": "GR",
+        "style": "Guarda-Redes",
+        "quality": "80–84",
+        "age": "< 25",
+        "league": "Qualquer",
+        "nationality": "Qualquer"
+      },
+      "tip": "Guarda-redes jovens valorizam depressa no treino e mantêm boa procura."
+    },
+    {
+      "id": "laterais-ofensivos",
+      "name": "Laterais Ofensivos",
+      "badge": "Meta 4-3-3",
+      "description": "Defesas com alto ataque (>30) decisivos para jogar Pelas Alas no OSM.",
+      "criteria": {
+        "position": "DEF",
+        "style": "Lateral Ofensivo",
+        "quality": "80–84",
+        "age": "< 25",
+        "league": "Espanha",
+        "nationality": "Qualquer"
+      },
+      "tip": "Prioriza laterais jovens com ataque elevado para equipas em 4-3-3A/B."
+    },
+    {
+      "id": "mdc-solido",
+      "name": "Médio Defensivo Sólido",
+      "badge": "Anti-4-3-3A",
+      "description": "Trinco equilibrado para 4-3-3B e 4-2-3-1 com excelente custo-benefício.",
+      "criteria": {
+        "position": "MED",
+        "style": "Médio Defensivo",
+        "quality": "80–84",
+        "age": "25–29",
+        "league": "Qualquer",
+        "nationality": "França"
+      },
+      "tip": "Na faixa 25–29 encontras ratings altos com valor base ligeiramente menor."
+    }
+  ]
+}

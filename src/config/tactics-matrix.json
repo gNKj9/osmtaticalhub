@@ -1,0 +1,794 @@
+{
+  "metaVersion": "2026.1-osm-sprint1",
+  "description": "Matriz calibrável de contra-táticas para Online Soccer Manager. Edita os perfis por formação, modificadores de sliders ou severidade do árbitro para adaptar ao meta atual.",
+  "sliderBounds": {
+    "min": 0,
+    "max": 100
+  },
+  "formations": {
+    "4-3-3A": {
+      "favorable": {
+        "formation": "4-3-3B",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Manter Posição",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 68, "style": 68, "tempo": 70 },
+        "rationale": "4-3-3B com trinco (MDC) neutraliza o médio ofensivo do 4-3-3A e permite explorar os corredores laterais com superioridade."
+      },
+      "underdog": {
+        "formation": "4-5-1",
+        "playStyle": "Remate de Longe",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 52, "style": 42, "tempo": 56 },
+        "rationale": "4-5-1 superpovoa o meio-campo contra os 3 médios do 4-3-3A, fecha os corredores interiores e pune de meia distância."
+      },
+      "conservative": {
+        "formation": "5-3-1-1",
+        "playStyle": "Contra-ataque",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": -14, "style": -16, "tempo": -6 },
+        "rationale": "Bloco de 5 defesas para travar o tridente ofensivo do 4-3-3A e sair em transição rápida com risco mínimo."
+      },
+      "offensive": {
+        "formation": "3-4-3B",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Avançar",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": true,
+        "sliderDelta": { "pressing": 10, "style": 12, "tempo": 8 },
+        "rationale": "3-4-3B sobrecarrega o meio-campo (4 vs 3) e sufoca a saída de bola adversária pelas alas."
+      }
+    },
+    "4-3-3B": {
+      "favorable": {
+        "formation": "4-4-2B",
+        "playStyle": "Jogo de Passes",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Manter Posição",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 66, "style": 66, "tempo": 68 },
+        "rationale": "Losango 4-4-2B domina o centro (4 vs 3) e contorna o trinco do 4-3-3B com triangulações curtas."
+      },
+      "underdog": {
+        "formation": "4-2-3-1",
+        "playStyle": "Remate de Longe",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 50, "style": 40, "tempo": 55 },
+        "rationale": "Duplo pivô em 4-2-3-1 bloqueia o ataque a três do 4-3-3B e garante controlo de posse segura com remate exterior."
+      },
+      "conservative": {
+        "formation": "5-3-2",
+        "playStyle": "Contra-ataque",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": -14, "style": -15, "tempo": -5 },
+        "rationale": "Linha de 5 atrás absorve os extremos do 4-3-3B e deixa dois avançados prontos para explorar a profundidade."
+      },
+      "offensive": {
+        "formation": "4-3-3A",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Avançar",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": 10, "style": 12, "tempo": 9 },
+        "rationale": "4-3-3A pressiona alto e coloca o médio ofensivo entre linhas para forçar erro na zona do trinco."
+      }
+    },
+    "4-4-2A": {
+      "favorable": {
+        "formation": "4-3-3B",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Manter Posição",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 68, "style": 70, "tempo": 72 },
+        "rationale": "4-3-3B estica o bloco plano do 4-4-2A nos corredores exteriores e oferece cobertura central contra os 2 pontas."
+      },
+      "underdog": {
+        "formation": "4-5-1",
+        "playStyle": "Remate de Longe",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 48, "style": 42, "tempo": 56 },
+        "rationale": "Cinco médios no 4-5-1 ganham a batalha central ao 4-4-2A e cortam o abastecimento à dupla de ataque."
+      },
+      "conservative": {
+        "formation": "5-3-2",
+        "playStyle": "Contra-ataque",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Homem",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": -12, "style": -15, "tempo": -6 },
+        "rationale": "Três centrais com marcação homem-a-homem anulam a dupla de pontas do 4-4-2A com máxima solidez."
+      },
+      "offensive": {
+        "formation": "3-4-3A",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Avançar",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": true,
+        "sliderDelta": { "pressing": 11, "style": 12, "tempo": 8 },
+        "rationale": "3-4-3A iguala o meio-campo e lança 3 avançados contra 4 defesas, acelerando o jogo pelas alas."
+      }
+    },
+    "4-4-2B": {
+      "favorable": {
+        "formation": "4-3-3A",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Manter Posição",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 70, "style": 70, "tempo": 72 },
+        "rationale": "O losango do 4-4-2B deixa os flancos desprotegidos; 4-3-3A Pelas Alas explora exatamente essa largura."
+      },
+      "underdog": {
+        "formation": "4-2-3-1",
+        "playStyle": "Remate de Longe",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 50, "style": 42, "tempo": 56 },
+        "rationale": "4-2-3-1 neutraliza o vértice ofensivo do losango com duplo pivô e mantém densidade central."
+      },
+      "conservative": {
+        "formation": "5-3-1-1",
+        "playStyle": "Contra-ataque",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": -14, "style": -16, "tempo": -6 },
+        "rationale": "Fecha totalmente o corredor central onde o 4-4-2B concentra o jogo e obriga o adversário a cruzar sem referência."
+      },
+      "offensive": {
+        "formation": "3-4-3B",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Avançar",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": true,
+        "sliderDelta": { "pressing": 10, "style": 12, "tempo": 8 },
+        "rationale": "Amplitude máxima com 3 avançados e 4 médios para esmagar os corredores exteriores do losango."
+      }
+    },
+    "4-5-1": {
+      "favorable": {
+        "formation": "4-3-3B",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Manter Posição",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 68, "style": 68, "tempo": 70 },
+        "rationale": "Contra a densidade central do 4-5-1, abrir o campo em 4-3-3B Pelas Alas contorna o congestionamento no meio."
+      },
+      "underdog": {
+        "formation": "5-3-1-1",
+        "playStyle": "Contra-ataque",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 46, "style": 36, "tempo": 58 },
+        "rationale": "5-3-1-1 fecha a entrada da área aos remates de longe do 4-5-1 e ataca o espaço nas costas dos médios."
+      },
+      "conservative": {
+        "formation": "5-3-1-1",
+        "playStyle": "Contra-ataque",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": -14, "style": -16, "tempo": -4 },
+        "rationale": "Prioriza compactação à entrada da área para anular o remate exterior e gerir o resultado sem exposição."
+      },
+      "offensive": {
+        "formation": "3-4-3B",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Avançar",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": true,
+        "sliderDelta": { "pressing": 11, "style": 12, "tempo": 8 },
+        "rationale": "Como o 4-5-1 só tem 1 ponta-de-lança, 3 defesas chegam e liberta mais uma unidade para dominar o ataque."
+      }
+    },
+    "4-2-3-1": {
+      "favorable": {
+        "formation": "4-3-3B",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Manter Posição",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 66, "style": 68, "tempo": 70 },
+        "rationale": "4-3-3B Pelas Alas ultrapassa o duplo pivô defensivo pelas faixas e protege a zona do médio ofensivo com o MDC."
+      },
+      "underdog": {
+        "formation": "5-3-1-1",
+        "playStyle": "Contra-ataque",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 46, "style": 36, "tempo": 56 },
+        "rationale": "5-3-1-1 absorve a linha de 3 médios ofensivos do 4-2-3-1 e explora transições verticais rápidas."
+      },
+      "conservative": {
+        "formation": "4-5-1",
+        "playStyle": "Remate de Longe",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": -12, "style": -14, "tempo": -6 },
+        "rationale": "Espelha a superioridade no meio-campo com linhas baixas para travar a criatividade entre linhas."
+      },
+      "offensive": {
+        "formation": "3-4-3B",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Avançar",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": true,
+        "sliderDelta": { "pressing": 10, "style": 12, "tempo": 8 },
+        "rationale": "Aproveita o ponta solitário do 4-2-3-1 para jogar com 3 centrais e aumentar pressão ofensiva nos flancos."
+      }
+    },
+    "5-3-1-1": {
+      "favorable": {
+        "formation": "3-4-3B",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Avançar",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 72, "style": 74, "tempo": 72 },
+        "rationale": "3-4-3B maximiza largura e presença na área para desmontar o bloco baixo de 5 defesas sem desperdiçar unidades atrás."
+      },
+      "underdog": {
+        "formation": "4-5-1",
+        "playStyle": "Remate de Longe",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Manter Posição",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 52, "style": 44, "tempo": 56 },
+        "rationale": "Evita cair na armadilha do contra-ataque do 5-3-1-1 mantendo controlo paciente no meio-campo e remate de fora."
+      },
+      "conservative": {
+        "formation": "4-2-3-1",
+        "playStyle": "Remate de Longe",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": -14, "style": -16, "tempo": -8 },
+        "rationale": "Mantém 4 defesas + duplo pivô sempre posicionados contra transições, procurando o golo por remate exterior."
+      },
+      "offensive": {
+        "formation": "3-4-3A",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Avançar",
+          "defense": "Apoiar Meio-Campo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": 10, "style": 12, "tempo": 8 },
+        "rationale": "Pressão total no último terço com losango no meio-campo para empurrar o 5-3-1-1 para dentro da própria área."
+      }
+    },
+    "5-2-3A": {
+      "favorable": {
+        "formation": "4-4-2B",
+        "playStyle": "Jogo de Passes",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Manter Posição",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 68, "style": 68, "tempo": 70 },
+        "rationale": "4-4-2B esmaga o meio-campo adversário (4 vs 2), corta a ligação para os 3 avançados e controla totalmente a posse."
+      },
+      "underdog": {
+        "formation": "5-3-2",
+        "playStyle": "Contra-ataque",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 48, "style": 38, "tempo": 60 },
+        "rationale": "Espelha a linha de 5 atrás para travar o tridente do 5-2-3A e ganha superioridade numérica no meio-campo (3 vs 2)."
+      },
+      "conservative": {
+        "formation": "5-3-1-1",
+        "playStyle": "Contra-ataque",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": -14, "style": -16, "tempo": -6 },
+        "rationale": "Protege os flancos contra o ataque a três e garante bloco compacto com superioridade numérica central."
+      },
+      "offensive": {
+        "formation": "4-3-3A",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Avançar",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": 10, "style": 12, "tempo": 8 },
+        "rationale": "Domina o meio-campo (3 vs 2) com médio ofensivo solto e força os laterais do 5-2-3A a recuar."
+      }
+    },
+    "5-3-2": {
+      "favorable": {
+        "formation": "3-4-3B",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Manter Posição",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 70, "style": 70, "tempo": 72 },
+        "rationale": "3-4-3B vence no meio-campo (4 vs 3) e abre a defesa de cinco com amplitude total nos corredores laterais."
+      },
+      "underdog": {
+        "formation": "4-2-3-1",
+        "playStyle": "Remate de Longe",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 50, "style": 42, "tempo": 56 },
+        "rationale": "Evita chocar de frente com os 3 centrais do 5-3-2, controlando a zona intermediária com 5 médios e remate de longe."
+      },
+      "conservative": {
+        "formation": "5-3-1-1",
+        "playStyle": "Contra-ataque",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": -14, "style": -16, "tempo": -6 },
+        "rationale": "Neutraliza a dupla de ataque com 3 centrais e impede transições diretas do 5-3-2."
+      },
+      "offensive": {
+        "formation": "4-3-3A",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Avançar",
+          "defense": "Laterais Ofensivos"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": 10, "style": 12, "tempo": 8 },
+        "rationale": "Lança laterais e extremos em simultâneo para criar 2x1 nos flancos contra a linha de cinco."
+      }
+    },
+    "3-4-3A": {
+      "favorable": {
+        "formation": "4-3-3B",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Manter Posição",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 68, "style": 70, "tempo": 72 },
+        "rationale": "4-3-3B castiga os espaços enormes nas alas da defesa a três do 3-4-3A mantendo 4 defesas + MDC contra o ataque rival."
+      },
+      "underdog": {
+        "formation": "5-3-2",
+        "playStyle": "Contra-ataque",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 46, "style": 36, "tempo": 62 },
+        "rationale": "5-3-2 protege totalmente contra os 3 avançados do 3-4-3A e pune a defesa exposta de 3 centrais em contra-ataque letal."
+      },
+      "conservative": {
+        "formation": "5-3-2",
+        "playStyle": "Contra-ataque",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": -14, "style": -16, "tempo": -4 },
+        "rationale": "Absorve a avalanche ofensiva do 3-4-3A com 5 defesas e explora diretamente a profundidade com 2 avançados."
+      },
+      "offensive": {
+        "formation": "4-3-3A",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Avançar",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": 10, "style": 12, "tempo": 9 },
+        "rationale": "Ataca diretamente a defesa de 3 com 3 avançados + médio ofensivo a ritmo elevado pelas alas."
+      }
+    },
+    "3-4-3B": {
+      "favorable": {
+        "formation": "4-3-3A",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Manter Posição",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 68, "style": 70, "tempo": 72 },
+        "rationale": "4-3-3A Pelas Alas ataca a vulnerabilidade lateral da linha de 3 do 3-4-3B e liga rapidamente pelos extremos."
+      },
+      "underdog": {
+        "formation": "4-5-1",
+        "playStyle": "Remate de Longe",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 48, "style": 40, "tempo": 56 },
+        "rationale": "4-5-1 supera os 4 médios do 3-4-3B no miolo (5 vs 4), trava o volume ofensivo e controla o ritmo."
+      },
+      "conservative": {
+        "formation": "5-3-2",
+        "playStyle": "Contra-ataque",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": -14, "style": -16, "tempo": -5 },
+        "rationale": "Defesa a cinco segura o tridente ofensivo e ataca os espaços abertos atrás dos médios laterais do 3-4-3B."
+      },
+      "offensive": {
+        "formation": "4-3-3B",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Avançar",
+          "defense": "Laterais Ofensivos"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": 10, "style": 12, "tempo": 8 },
+        "rationale": "Projeta os laterais pelas faixas contra os 3 centrais mantendo o trinco em equilíbrio defensivo."
+      }
+    },
+    "3-3-2-2": {
+      "favorable": {
+        "formation": "4-3-3B",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Manter Posição",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 70, "style": 72, "tempo": 72 },
+        "rationale": "O 3-3-2-2 é extremamente estreito; 4-3-3B Pelas Alas destrói os corredores exteriores completamente vazios."
+      },
+      "underdog": {
+        "formation": "4-5-1",
+        "playStyle": "Remate de Longe",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 50, "style": 42, "tempo": 56 },
+        "rationale": "4-5-1 iguala a densidade central do 3-3-2-2, protege os centrais e reduz os espaços entre linhas."
+      },
+      "conservative": {
+        "formation": "5-3-2",
+        "playStyle": "Contra-ataque",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": -14, "style": -16, "tempo": -5 },
+        "rationale": "Fecha o corredor central frente aos 2 avançados e sai em contra-ataque rápido contra apenas 3 defesas."
+      },
+      "offensive": {
+        "formation": "3-4-3B",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Avançar",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": true,
+        "sliderDelta": { "pressing": 10, "style": 12, "tempo": 9 },
+        "rationale": "Amplitude máxima e pressão alta para explorar os flancos desguarnecidos do 3-3-2-2."
+      }
+    },
+    "6-3-1": {
+      "favorable": {
+        "formation": "3-4-3B",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Avançar",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 74, "style": 76, "tempo": 70 },
+        "rationale": "Contra um autocarro 6-3-1, 3-4-3B coloca 7 jogadores em zonas ofensivas e estica os 6 defesas pelas alas."
+      },
+      "underdog": {
+        "formation": "4-2-3-1",
+        "playStyle": "Remate de Longe",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Manter Posição",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "baseSliders": { "pressing": 54, "style": 46, "tempo": 54 },
+        "rationale": "Com 6 defesas na área adversária, rematar de meia distância em 4-2-3-1 evita perdas de bola para o contra-ataque."
+      },
+      "conservative": {
+        "formation": "4-5-1",
+        "playStyle": "Remate de Longe",
+        "lineInstructions": {
+          "attack": "Apoiar Meio-Campo",
+          "midfield": "Proteger a Defesa",
+          "defense": "Defender Profundo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": -14, "style": -16, "tempo": -8 },
+        "rationale": "Paciência máxima: controla o meio-campo (5 vs 3), impede contra-ataques e procura golo de fora da área."
+      },
+      "offensive": {
+        "formation": "3-4-3A",
+        "playStyle": "Pelas Alas",
+        "lineInstructions": {
+          "attack": "Apenas Ataque",
+          "midfield": "Avançar",
+          "defense": "Apoiar Meio-Campo"
+        },
+        "marking": "Zona",
+        "offsideTrap": false,
+        "sliderDelta": { "pressing": 10, "style": 12, "tempo": 8 },
+        "rationale": "Cerca a área adversária com pressão máxima e superioridade total no meio-campo ofensivo para furar o 6-3-1."
+      }
+    }
+  },
+  "opponentStyleModifiers": {
+    "Jogo de Passes": {
+      "sliderDelta": { "pressing": 4, "style": 0, "tempo": 2 },
+      "note": "Pressão ligeiramente mais alta para quebrar as linhas de passe curtas do adversário."
+    },
+    "Pelas Alas": {
+      "sliderDelta": { "pressing": 2, "style": 0, "tempo": 3 },
+      "note": "Ritmo ajustado para acompanhar transições rápidas pelos corredores laterais."
+    },
+    "Contra-ataque": {
+      "sliderDelta": { "pressing": -5, "style": -4, "tempo": -2 },
+      "forceDisableOffsideTrap": true,
+      "preferredMarking": "Zona",
+      "note": "Armadilha de fora de jogo desativada e linha mais prudente para não oferecer costas ao contra-ataque."
+    },
+    "Remate de Longe": {
+      "sliderDelta": { "pressing": 5, "style": 2, "tempo": 0 },
+      "note": "Aumenta a pressão na zona central para encurtar o espaço de remate exterior."
+    },
+    "Bola Longa": {
+      "sliderDelta": { "pressing": -3, "style": -2, "tempo": 2 },
+      "forceDisableOffsideTrap": true,
+      "preferredMarking": "Zona",
+      "note": "Fora de jogo desativado e marcação à zona para ganhar segundas bolas em lançamentos diretos."
+    }
+  },
+  "modifiers": {
+    "squadStrength": {
+      "Muito Superior": { "pressing": 12, "style": 14, "tempo": 10 },
+      "Superior": { "pressing": 6, "style": 8, "tempo": 5 },
+      "Equilibrado": { "pressing": 0, "style": 0, "tempo": 0 },
+      "Inferior": { "pressing": -10, "style": -12, "tempo": -6 },
+      "Muito Inferior": { "pressing": -18, "style": -20, "tempo": -12 }
+    },
+    "venue": {
+      "Casa": { "pressing": 4, "style": 5, "tempo": 3 },
+      "Fora": { "pressing": -5, "style": -6, "tempo": -3 }
+    },
+    "opponentStadiumAway": {
+      "0": { "pressing": 0, "style": 0, "tempo": 0 },
+      "1": { "pressing": -3, "style": -3, "tempo": -1 },
+      "2": { "pressing": -6, "style": -7, "tempo": -3 },
+      "3": { "pressing": -10, "style": -12, "tempo": -5 }
+    },
+    "opponentTrainingCamp": {
+      "pressing": -10,
+      "style": -12,
+      "tempo": -6
+    }
+  },
+  "refereeAggression": {
+    "Verde": {
+      "primary": "Bruto",
+      "conservative": "Agressivo",
+      "offensive": "Bruto",
+      "note": "Árbitro muito permissivo: maximiza intensidade física com risco reduzido de expulsão."
+    },
+    "Azul": {
+      "primary": "Agressivo",
+      "conservative": "Normal",
+      "offensive": "Bruto",
+      "note": "Árbitro tolerante: Agressivo oferece o melhor equilíbrio entre desarmes e disciplina."
+    },
+    "Amarelo": {
+      "primary": "Agressivo",
+      "conservative": "Normal",
+      "offensive": "Agressivo",
+      "note": "Árbitro moderado: Agressivo funciona bem, mas atenção a amarelos acumulados em jogos duros."
+    },
+    "Laranja": {
+      "primary": "Normal",
+      "conservative": "Cuidadoso",
+      "offensive": "Normal",
+      "note": "Árbitro rigoroso: mantém Normal para evitar expulsões desnecessárias."
+    },
+    "Vermelho": {
+      "primary": "Cuidadoso",
+      "conservative": "Cuidadoso",
+      "offensive": "Normal",
+      "note": "Árbitro extremamente rigoroso: Cuidadoso é essencial para não ficar reduzido a 10."
+    }
+  }
+}
