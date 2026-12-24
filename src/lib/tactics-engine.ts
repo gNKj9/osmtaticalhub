@@ -46,6 +46,83 @@ function clampSliders(
   };
 }
 
+function clampSlidersToStyleBand(
+  sliders: TacticalSliders,
+  playStyle: PlayStyle,
+  min: number,
+  max: number
+): TacticalSliders {
+  const next = clampSliders(sliders, min, max);
+
+  if (playStyle === "Pelas Alas") {
+    next.tempo = clamp(next.tempo, Math.max(min, 44), Math.min(max, 74));
+  } else if (playStyle === "Jogo de Passes") {
+    next.tempo = clamp(next.tempo, Math.max(min, 40), Math.min(max, 60));
+  } else if (playStyle === "Contra-ataque") {
+    next.style = clamp(next.style, min, Math.min(max, 45));
+    next.tempo = clamp(next.tempo, Math.max(min, 65), max);
+  }
+
+  return next;
+}
+
+function sanitizePresetForCoherence(
+  setup: {
+    formation: Formation;
+    playStyle: PlayStyle;
+    lineInstructions: LineInstructions;
+    marking: MarkingType;
+    offsideTrap: boolean;
+    sliders: TacticalSliders;
+    aggression: AggressionLevel;
+  },
+  input: TacticalInput,
+  min: number,
+  max: number
+): {
+  lineInstructions: LineInstructions;
+  offsideTrap: boolean;
+  sliders: TacticalSliders;
+} {
+  const sliders = clampSlidersToStyleBand(
+    setup.sliders,
+    setup.playStyle,
+    min,
+    max
+  );
+
+  // Rule 4 guard: Pressing > 60 + Agressivo/Bruto under Laranja/Vermelho referee
+  const isStrictRef =
+    input.refereeSeverity === "Laranja" ||
+    input.refereeSeverity === "Vermelho";
+  const isHighAggression =
+    setup.aggression === "Agressivo" || setup.aggression === "Bruto";
+  if (isStrictRef && isHighAggression && sliders.pressing > 60) {
+    sliders.pressing = Math.max(min, Math.min(max, 60));
+  }
+
+  // Rule 1 & Rule 2 guard: never combine offside trap with Man marking, 5/6-back or Contra-ataque
+  const isFiveOrSixBack = /^[56]-/.test(setup.formation);
+  const offsideTrap =
+    setup.marking === "Homem" ||
+    isFiveOrSixBack ||
+    setup.playStyle === "Contra-ataque"
+      ? false
+      : setup.offsideTrap;
+
+  // Rule 5 guard: never push midfield forward when underdog (Inferior / Muito Inferior)
+  const lineInstructions: LineInstructions = { ...setup.lineInstructions };
+  if (
+    (input.squadStrength === "Inferior" ||
+      input.squadStrength === "Muito Inferior") &&
+    lineInstructions.midfield === "Avançar"
+  ) {
+    lineInstructions.midfield = "Manter Posição";
+  }
+
+  return { lineInstructions, offsideTrap, sliders };
+}
+
 function shouldUseUnderdogProfile(input: TacticalInput): boolean {
   if (
     input.squadStrength === "Inferior" ||
@@ -192,20 +269,36 @@ export function calculateCounterTactic(
     styleMod.sliderDelta,
     campMod
   );
-  const primarySliders = clampSliders(rawPrimarySliders, min, max);
+  const basePrimarySliders = clampSliders(rawPrimarySliders, min, max);
 
   const primaryMarking = styleMod.preferredMarking ?? baseTemplate.marking;
-  const primaryOffsideTrap =
+  const rawPrimaryOffsideTrap =
     styleMod.forceDisableOffsideTrap ||
     (input.opponentTrainingCamp &&
       !(input.squadStrength === "Muito Superior" && input.venue === "Casa"))
       ? false
       : baseTemplate.offsideTrap;
 
-  const primaryLines = adjustLineInstructionsForContext(
+  const rawPrimaryLines = adjustLineInstructionsForContext(
     baseTemplate.lineInstructions,
     input
   );
+
+  const sanitizedPrimary = sanitizePresetForCoherence(
+    {
+      formation: baseTemplate.formation,
+      playStyle: baseTemplate.playStyle,
+      lineInstructions: rawPrimaryLines,
+      marking: primaryMarking,
+      offsideTrap: rawPrimaryOffsideTrap,
+      sliders: basePrimarySliders,
+      aggression: refereeRule.primary,
+    },
+    input,
+    min,
+    max
+  );
+  const primarySliders = sanitizedPrimary.sliders;
 
   const contextSummary = buildContextSummary(input);
 
@@ -213,9 +306,9 @@ export function calculateCounterTactic(
     label: "Recomendada",
     formation: baseTemplate.formation,
     playStyle: baseTemplate.playStyle,
-    lineInstructions: primaryLines,
+    lineInstructions: sanitizedPrimary.lineInstructions,
     marking: primaryMarking,
-    offsideTrap: primaryOffsideTrap,
+    offsideTrap: sanitizedPrimary.offsideTrap,
     sliders: primarySliders,
     aggression: refereeRule.primary,
     rationale: `${baseTemplate.rationale} Sliders ajustados para ${contextSummary}. ${styleMod.note}`,
@@ -226,7 +319,7 @@ export function calculateCounterTactic(
     primarySliders,
     formationRule.conservative.sliderDelta
   );
-  const conservativeSliders: TacticalSliders = {
+  const baseConservativeSliders: TacticalSliders = {
     pressing: clamp(
       Math.min(rawConservativeSliders.pressing, primarySliders.pressing),
       min,
@@ -240,18 +333,35 @@ export function calculateCounterTactic(
     tempo: clamp(rawConservativeSliders.tempo, min, max),
   };
 
-  const conservativeOffsideTrap = styleMod.forceDisableOffsideTrap
+  const conservativeMarking =
+    styleMod.preferredMarking ?? formationRule.conservative.marking;
+  const rawConservativeOffsideTrap = styleMod.forceDisableOffsideTrap
     ? false
     : formationRule.conservative.offsideTrap;
+
+  const sanitizedConservative = sanitizePresetForCoherence(
+    {
+      formation: formationRule.conservative.formation,
+      playStyle: formationRule.conservative.playStyle,
+      lineInstructions: { ...formationRule.conservative.lineInstructions },
+      marking: conservativeMarking,
+      offsideTrap: rawConservativeOffsideTrap,
+      sliders: baseConservativeSliders,
+      aggression: refereeRule.conservative,
+    },
+    input,
+    min,
+    max
+  );
 
   const conservative: TacticSetup = {
     label: "Alternativa Conservadora",
     formation: formationRule.conservative.formation,
     playStyle: formationRule.conservative.playStyle,
-    lineInstructions: { ...formationRule.conservative.lineInstructions },
-    marking: styleMod.preferredMarking ?? formationRule.conservative.marking,
-    offsideTrap: conservativeOffsideTrap,
-    sliders: conservativeSliders,
+    lineInstructions: sanitizedConservative.lineInstructions,
+    marking: conservativeMarking,
+    offsideTrap: sanitizedConservative.offsideTrap,
+    sliders: sanitizedConservative.sliders,
     aggression: refereeRule.conservative,
     rationale: `${formationRule.conservative.rationale} Ideal se quiseres minimizar risco defensivo e gerir vantagem ou empatar fora.`,
   };
@@ -261,7 +371,7 @@ export function calculateCounterTactic(
     primarySliders,
     formationRule.offensive.sliderDelta
   );
-  const offensiveSliders: TacticalSliders = {
+  const baseOffensiveSliders: TacticalSliders = {
     pressing: clamp(
       Math.max(rawOffensiveSliders.pressing, primarySliders.pressing),
       min,
@@ -275,19 +385,34 @@ export function calculateCounterTactic(
     tempo: clamp(rawOffensiveSliders.tempo, min, max),
   };
 
-  const offensiveOffsideTrap =
+  const rawOffensiveOffsideTrap =
     styleMod.forceDisableOffsideTrap || input.opponentTrainingCamp
       ? false
       : formationRule.offensive.offsideTrap;
+
+  const sanitizedOffensive = sanitizePresetForCoherence(
+    {
+      formation: formationRule.offensive.formation,
+      playStyle: formationRule.offensive.playStyle,
+      lineInstructions: { ...formationRule.offensive.lineInstructions },
+      marking: formationRule.offensive.marking,
+      offsideTrap: rawOffensiveOffsideTrap,
+      sliders: baseOffensiveSliders,
+      aggression: refereeRule.offensive,
+    },
+    input,
+    min,
+    max
+  );
 
   const offensive: TacticSetup = {
     label: "Alternativa Ofensiva",
     formation: formationRule.offensive.formation,
     playStyle: formationRule.offensive.playStyle,
-    lineInstructions: { ...formationRule.offensive.lineInstructions },
+    lineInstructions: sanitizedOffensive.lineInstructions,
     marking: formationRule.offensive.marking,
-    offsideTrap: offensiveOffsideTrap,
-    sliders: offensiveSliders,
+    offsideTrap: sanitizedOffensive.offsideTrap,
+    sliders: sanitizedOffensive.sliders,
     aggression: refereeRule.offensive,
     rationale: `${formationRule.offensive.rationale} Opção para procurar a vitória obrigatória ou anular desvantagem pontual.`,
   };

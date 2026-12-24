@@ -554,4 +554,105 @@ describe("OSM Dynamic Counter-Tactics Engine", () => {
       "4-5-1"
     );
   });
+
+  it("18. Clamps Pelas Alas Tempo into [44, 74] for Home + Muito Superior vs 4-2-3-1 (Cagliari vs Frosinone scenario) achieving 100/100 coherence", () => {
+    const frosinoneHome = calculateCounterTactic({
+      opponentFormation: "4-2-3-1",
+      opponentStyle: "Remate de Longe",
+      venue: "Casa",
+      opponentStadiumLevel: 2,
+      squadStrength: "Muito Superior",
+      refereeSeverity: "Vermelho",
+      opponentTrainingCamp: false,
+    });
+
+    expect(frosinoneHome.primary.formation).toBe("4-3-3B");
+    expect(frosinoneHome.primary.playStyle).toBe("Pelas Alas");
+    expect(frosinoneHome.primary.sliders.tempo).toBeGreaterThanOrEqual(44);
+    expect(frosinoneHome.primary.sliders.tempo).toBeLessThanOrEqual(74);
+    expect(frosinoneHome.primary.aggression).toBe("Cuidadoso");
+
+    for (const setup of [
+      frosinoneHome.primary,
+      frosinoneHome.conservative,
+      frosinoneHome.offensive,
+    ]) {
+      const coherence = evaluateTacticCoherence({
+        formation: setup.formation,
+        playStyle: setup.playStyle,
+        marking: setup.marking,
+        offsideTrap: setup.offsideTrap,
+        sliders: setup.sliders,
+        aggression: setup.aggression,
+        lineInstructions: setup.lineInstructions,
+        refereeSeverity: "Vermelho",
+        squadStrength: "Muito Superior",
+      });
+      expect(coherence.score).toBe(100);
+      expect(coherence.grade).toBe("OTIMO");
+      expect(coherence.issues).toHaveLength(0);
+    }
+  });
+
+  it("19. Guarantees 100/100 coherence across all 13 formations, all 5 squad strengths, venues and referee severities in automatic presets", () => {
+    const strengths = [
+      "Muito Superior",
+      "Superior",
+      "Equilibrado",
+      "Inferior",
+      "Muito Inferior",
+    ] as const;
+    const styles = [
+      "Jogo de Passes",
+      "Pelas Alas",
+      "Contra-ataque",
+      "Remate de Longe",
+      "Bola Longa",
+    ] as const;
+    const venues = ["Casa", "Fora"] as const;
+    const refs: RefereeSeverity[] = [
+      "Verde",
+      "Azul",
+      "Amarelo",
+      "Laranja",
+      "Vermelho",
+    ];
+
+    for (const opponentFormation of OPPONENT_FORMATIONS) {
+      for (const squadStrength of strengths) {
+        for (const venue of venues) {
+          const opponentStyle =
+            styles[(OPPONENT_FORMATIONS.indexOf(opponentFormation) + strengths.indexOf(squadStrength)) % styles.length]!;
+          const refereeSeverity =
+            refs[(OPPONENT_FORMATIONS.indexOf(opponentFormation) + venues.indexOf(venue)) % refs.length]!;
+
+          const rec = calculateCounterTactic({
+            opponentFormation,
+            opponentStyle,
+            venue,
+            opponentStadiumLevel: venue === "Fora" ? 2 : 0,
+            squadStrength,
+            refereeSeverity,
+            opponentTrainingCamp: false,
+          });
+
+          for (const setup of [rec.primary, rec.conservative, rec.offensive]) {
+            const coherence = evaluateTacticCoherence({
+              formation: setup.formation,
+              playStyle: setup.playStyle,
+              marking: setup.marking,
+              offsideTrap: setup.offsideTrap,
+              sliders: setup.sliders,
+              aggression: setup.aggression,
+              lineInstructions: setup.lineInstructions,
+              refereeSeverity,
+              squadStrength,
+            });
+            expect(coherence.score).toBe(100);
+            expect(coherence.issues).toHaveLength(0);
+          }
+        }
+      }
+    }
+  });
 });
