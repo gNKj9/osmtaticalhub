@@ -2,14 +2,26 @@
 
 import {
   AlertTriangle,
+  Award,
   CalendarPlus,
   Flame,
   Shield,
   ShieldAlert,
+  ShieldCheck,
   Sliders,
+  Sparkles,
   Swords,
 } from "lucide-react";
-import { getSliderDescriptor } from "@/lib/tactics-engine";
+import {
+  evaluateTacticCoherence,
+  getSliderDescriptor,
+  type CoherenceGrade,
+  type TacticCoherenceResult,
+} from "@/lib/tactics-engine";
+import type {
+  LearningLoopResult,
+  PresetProvenance,
+} from "@/lib/meta-analytics";
 import type { SourcePreset } from "@/lib/match-validation";
 import type {
   AggressionLevel,
@@ -17,6 +29,80 @@ import type {
   TacticSetup,
 } from "@/lib/tactics-types";
 import { PitchPreview } from "@/components/tactics/pitch-preview";
+
+function getCoherenceBadgeClass(grade: CoherenceGrade): string {
+  switch (grade) {
+    case "OTIMO":
+      return "border-[#4CC827]/60 bg-[#4CC827]/15 text-[#9CF881]";
+    case "ATENCAO":
+      return "border-[#FFB020]/65 bg-[#FFB020]/15 text-amber-200";
+    case "CRITICO":
+      return "border-rose-400/70 bg-rose-600/25 text-rose-100";
+  }
+}
+
+function getCoherenceGradeLabel(grade: CoherenceGrade): string {
+  switch (grade) {
+    case "OTIMO":
+      return "ÓTIMO";
+    case "ATENCAO":
+      return "ATENÇÃO";
+    case "CRITICO":
+      return "CRÍTICO";
+  }
+}
+
+function CoherenceBadge({
+  coherence,
+  testId,
+}: {
+  coherence: TacticCoherenceResult;
+  testId?: string;
+}) {
+  return (
+    <span
+      data-testid={testId}
+      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-display text-[11px] font-extrabold tracking-wider font-mono-tabular uppercase ${getCoherenceBadgeClass(
+        coherence.grade
+      )}`}
+    >
+      <ShieldCheck className="h-3 w-3 shrink-0" />
+      <span>
+        Coerência {coherence.score}/100 ·{" "}
+        {getCoherenceGradeLabel(coherence.grade)}
+      </span>
+    </span>
+  );
+}
+
+function ProvenanceBadge({
+  provenance,
+  testId,
+}: {
+  provenance?: PresetProvenance;
+  testId?: string;
+}) {
+  if (!provenance) return null;
+  const cls = provenance.isPromoted
+    ? "border-[#F5B82E]/80 bg-[#F5B82E]/20 text-[#FFE17D]"
+    : provenance.isValidated
+      ? "border-[#4CC827]/60 bg-[#4CC827]/15 text-[#9CF881]"
+      : "border-[#3589B8]/45 bg-[#051B2D]/85 text-sky-200/85";
+
+  return (
+    <span
+      data-testid={testId}
+      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-display text-[10px] font-extrabold tracking-wider uppercase ${cls}`}
+    >
+      {provenance.isPromoted ? (
+        <Award className="h-3 w-3 shrink-0 text-[#F5B82E]" />
+      ) : provenance.isValidated ? (
+        <Sparkles className="h-3 w-3 shrink-0 text-[#4CC827]" />
+      ) : null}
+      <span className="truncate">{provenance.badgeText}</span>
+    </span>
+  );
+}
 
 function getAggressionBadgeClass(aggression: AggressionLevel): string {
   switch (aggression) {
@@ -80,10 +166,14 @@ function formatDelta(n: number): string {
 function AlternativeCard({
   setup,
   variant,
+  coherence,
+  provenance,
   onLogMatch,
 }: {
   setup: TacticSetup;
   variant: "conservative" | "offensive";
+  coherence: TacticCoherenceResult;
+  provenance?: PresetProvenance;
   onLogMatch?: (setup: TacticSetup, sourcePreset: SourcePreset) => void;
 }) {
   const isConservative = variant === "conservative";
@@ -120,6 +210,35 @@ function AlternativeCard({
             {setup.aggression}
           </span>
         </div>
+
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <CoherenceBadge
+            coherence={coherence}
+            testId={`coherence-badge-${variant}`}
+          />
+          <ProvenanceBadge
+            provenance={provenance}
+            testId={`provenance-badge-${variant}`}
+          />
+        </div>
+
+        {coherence.issues.length > 0 && (
+          <div className="mt-2 space-y-1">
+            {coherence.issues.map((issue) => (
+              <p
+                key={issue.code}
+                className={`rounded-lg border px-2.5 py-1 text-[11px] ${
+                  issue.severity === "critical"
+                    ? "border-rose-400/55 bg-rose-950/45 text-rose-100"
+                    : "border-[#FFB020]/45 bg-[#FFB020]/10 text-amber-100"
+                }`}
+              >
+                <strong className="font-mono-tabular">-{issue.penalty}</strong>{" "}
+                {issue.title}
+              </p>
+            ))}
+          </div>
+        )}
 
         <div className="mt-3 flex items-baseline justify-between gap-2">
           <h4 className="font-display text-3xl font-extrabold tracking-wide text-white font-mono-tabular">
@@ -216,13 +335,64 @@ function AlternativeCard({
 
 export function TacticResultCard({
   recommendation,
+  learningLoop = null,
+  sectorContext,
+  hasActiveOverride = false,
   onLogMatch,
 }: {
   recommendation: TacticalRecommendation;
+  learningLoop?: LearningLoopResult | null;
+  sectorContext?: {
+    ownDefRating?: number | null;
+    opponentAttRating?: number | null;
+  };
+  hasActiveOverride?: boolean;
   onLogMatch?: (setup: TacticSetup, sourcePreset: SourcePreset) => void;
 }) {
-  const { primary, conservative, offensive, alerts, appliedModifiers, profileUsed } =
+  const { primary, conservative, offensive, alerts, appliedModifiers, profileUsed, input } =
     recommendation;
+
+  const primaryCoherence = evaluateTacticCoherence({
+    formation: primary.formation,
+    playStyle: primary.playStyle,
+    marking: primary.marking,
+    offsideTrap: primary.offsideTrap,
+    sliders: primary.sliders,
+    aggression: primary.aggression,
+    lineInstructions: primary.lineInstructions,
+    refereeSeverity: input.refereeSeverity,
+    squadStrength: input.squadStrength,
+    ownDefRating: sectorContext?.ownDefRating,
+    opponentAttRating: sectorContext?.opponentAttRating,
+  });
+
+  const conservativeCoherence = evaluateTacticCoherence({
+    formation: conservative.formation,
+    playStyle: conservative.playStyle,
+    marking: conservative.marking,
+    offsideTrap: conservative.offsideTrap,
+    sliders: conservative.sliders,
+    aggression: conservative.aggression,
+    lineInstructions: conservative.lineInstructions,
+    refereeSeverity: input.refereeSeverity,
+    squadStrength: input.squadStrength,
+    ownDefRating: sectorContext?.ownDefRating,
+    opponentAttRating: sectorContext?.opponentAttRating,
+  });
+
+  const offensiveCoherence = evaluateTacticCoherence({
+    formation: offensive.formation,
+    playStyle: offensive.playStyle,
+    marking: offensive.marking,
+    offsideTrap: offensive.offsideTrap,
+    sliders: offensive.sliders,
+    aggression: offensive.aggression,
+    lineInstructions: offensive.lineInstructions,
+    refereeSeverity: input.refereeSeverity,
+    squadStrength: input.squadStrength,
+    ownDefRating: sectorContext?.ownDefRating,
+    opponentAttRating: sectorContext?.opponentAttRating,
+  });
 
   const modifierChips = [
     { label: "Força", delta: appliedModifiers.squadStrength },
@@ -267,18 +437,78 @@ export function TacticResultCard({
                 ? "Controlo / Favorito"
                 : "Contenção / Underdog"}
             </span>
+            {hasActiveOverride && (
+              <span
+                data-testid="active-override-badge"
+                className="rounded-md border border-[#20B0FA]/60 bg-[#20B0FA]/15 px-2 py-0.5 font-display text-[11px] font-extrabold tracking-wider text-[#7AD8FF] uppercase"
+              >
+                Meta Override Ativo
+              </span>
+            )}
           </div>
 
-          <span
-            data-testid="primary-aggression"
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-display text-xs font-extrabold tracking-wider uppercase ${getAggressionBadgeClass(
-              primary.aggression
-            )}`}
-          >
-            <ShieldAlert className="h-3.5 w-3.5" />
-            Agressividade: {primary.aggression}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <CoherenceBadge
+              coherence={primaryCoherence}
+              testId="coherence-badge-primary"
+            />
+            <span
+              data-testid="primary-aggression"
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-display text-xs font-extrabold tracking-wider uppercase ${getAggressionBadgeClass(
+                primary.aggression
+              )}`}
+            >
+              <ShieldAlert className="h-3.5 w-3.5" />
+              Agressividade: {primary.aggression}
+            </span>
+          </div>
         </div>
+
+        {/* Learning Loop Provenance & Promotion Strip */}
+        {learningLoop && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <ProvenanceBadge
+              provenance={learningLoop.provenance.primary}
+              testId="provenance-badge-primary"
+            />
+            {learningLoop.promotedFrom && learningLoop.originalPrimaryLabel && (
+              <span
+                data-testid="promoted-original-note"
+                className="font-mono-tabular text-[11px] text-amber-200/90"
+              >
+                Substituiu heurística {learningLoop.originalPrimaryLabel} (de:{" "}
+                {learningLoop.promotedFrom === "conservative"
+                  ? "Conservadora"
+                  : "Ofensiva"}
+                )
+              </span>
+            )}
+          </div>
+        )}
+
+        {primaryCoherence.issues.length > 0 && (
+          <div className="mt-3 space-y-1.5">
+            {primaryCoherence.issues.map((issue) => (
+              <div
+                key={issue.code}
+                data-testid={`primary-coherence-issue-${issue.code}`}
+                className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs ${
+                  issue.severity === "critical"
+                    ? "border-rose-400/60 bg-rose-950/45 text-rose-100"
+                    : "border-[#FFB020]/50 bg-[#FFB020]/12 text-amber-100"
+                }`}
+              >
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <div>
+                  <span className="font-display font-extrabold tracking-wider uppercase">
+                    -{issue.penalty} pts · {issue.title}
+                  </span>
+                  <p className="mt-0.5 text-[11px] opacity-90">{issue.detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Main Grid */}
         <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[auto_1fr]">
@@ -446,11 +676,15 @@ export function TacticResultCard({
         <AlternativeCard
           setup={conservative}
           variant="conservative"
+          coherence={conservativeCoherence}
+          provenance={learningLoop?.provenance.conservative}
           onLogMatch={onLogMatch}
         />
         <AlternativeCard
           setup={offensive}
           variant="offensive"
+          coherence={offensiveCoherence}
+          provenance={learningLoop?.provenance.offensive}
           onLogMatch={onLogMatch}
         />
       </section>

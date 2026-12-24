@@ -69,6 +69,7 @@ export interface MatchLogDTO {
   prepNoListedStarters?: boolean;
   prepSpecialistsReady?: boolean;
   prepSpySent?: boolean;
+  prepNationalityBonus?: boolean;
 
   status: MatchStatus;
   goalsFor: number | null;
@@ -109,6 +110,7 @@ export interface MatchLogCreatePayload {
   prepNoListedStarters?: boolean;
   prepSpecialistsReady?: boolean;
   prepSpySent?: boolean;
+  prepNationalityBonus?: boolean;
 
   status: MatchStatus;
   goalsFor?: number | null;
@@ -362,6 +364,10 @@ export function validateMatchCreate(
           : false,
       prepSpySent:
         typeof body.prepSpySent === "boolean" ? body.prepSpySent : false,
+      prepNationalityBonus:
+        typeof body.prepNationalityBonus === "boolean"
+          ? body.prepNationalityBonus
+          : false,
       status,
       goalsFor: status === "PENDING" ? null : goalsForCheck.value,
       goalsAgainst: status === "PENDING" ? null : goalsAgainstCheck.value,
@@ -594,6 +600,7 @@ export function validateMatchUpdate(
     "prepNoListedStarters",
     "prepSpecialistsReady",
     "prepSpySent",
+    "prepNationalityBonus",
   ] as const;
   for (const field of prepFields) {
     if (body[field] !== undefined) {

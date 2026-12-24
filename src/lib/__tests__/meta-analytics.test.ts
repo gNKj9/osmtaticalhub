@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   computeExtraMetaStats,
   computeMetaAnalytics,
+  computeRealEffectivenessSummary,
+  evaluateLearningLoop,
   filterMatchesForMeta,
   getConfidenceLevel,
   type AnalyticsMatchRecord,
 } from "@/lib/meta-analytics";
+import { calculateCounterTactic } from "@/lib/tactics-engine";
 
 function makeMatch(
   overrides: Partial<AnalyticsMatchRecord> = {}
@@ -30,6 +33,9 @@ function makeMatch(
       overrides.shotAccuracyFor !== undefined ? overrides.shotAccuracyFor : null,
     possessionFor:
       overrides.possessionFor !== undefined ? overrides.possessionFor : 58,
+    ...(overrides.strengthDiff !== undefined
+      ? { strengthDiff: overrides.strengthDiff }
+      : {}),
     ...(overrides.isHumanOpponent !== undefined
       ? { isHumanOpponent: overrides.isHumanOpponent }
       : {}),
@@ -400,5 +406,135 @@ describe("OSM Meta Analytics Engine", () => {
     expect(extra.humanWinRate).toBe(50);
     expect(extra.botMatches).toBe(1);
     expect(extra.botWinRate).toBe(100);
+  });
+
+  it("9. Learning Loop uses Heuristic badge below 3 games and Validated badge at >= 3 completed games (ignoring PENDING)", () => {
+    const baseRec = calculateCounterTactic({
+      opponentFormation: "4-3-3A",
+      opponentStyle: "Pelas Alas",
+      venue: "Fora",
+      opponentStadiumLevel: 1,
+      squadStrength: "Inferior",
+      refereeSeverity: "Amarelo",
+      opponentTrainingCamp: false,
+    });
+    // Primary is 4-5-1 · Remate de Longe
+    const twoGamesAndPending: AnalyticsMatchRecord[] = [
+      makeMatch({
+        opponentFormation: "4-3-3A",
+        strengthDiff: "Inferior",
+        isHome: false,
+        usedFormation: "4-5-1",
+        usedStyle: "Remate de Longe",
+        goalsFor: 2,
+        goalsAgainst: 0,
+      }),
+      makeMatch({
+        opponentFormation: "4-3-3A",
+        strengthDiff: "Inferior",
+        isHome: false,
+        usedFormation: "4-5-1",
+        usedStyle: "Remate de Longe",
+        goalsFor: 1,
+        goalsAgainst: 0,
+      }),
+      makeMatch({
+        status: "PENDING",
+        opponentFormation: "4-3-3A",
+        strengthDiff: "Inferior",
+        isHome: false,
+        usedFormation: "4-5-1",
+        usedStyle: "Remate de Longe",
+        goalsFor: null,
+        goalsAgainst: null,
+      }),
+    ];
+
+    const smallSample = evaluateLearningLoop(
+      twoGamesAndPending,
+      { opponentFormation: "4-3-3A", squadStrength: "Inferior", isHome: false },
+      baseRec
+    );
+    expect(smallSample.provenance.primary.isValidated).toBe(false);
+    expect(smallSample.provenance.primary.badgeText).toBe(
+      "Heurística Meta 2026/27"
+    );
+    expect(smallSample.promotedFrom).toBeNull();
+
+    // Add 3rd completed game -> Validated!
+    const threeGames: AnalyticsMatchRecord[] = [
+      ...twoGamesAndPending,
+      makeMatch({
+        opponentFormation: "4-3-3A",
+        strengthDiff: "Inferior",
+        isHome: false,
+        usedFormation: "4-5-1",
+        usedStyle: "Remate de Longe",
+        goalsFor: 1,
+        goalsAgainst: 1,
+      }),
+    ];
+    const validated = evaluateLearningLoop(
+      threeGames,
+      { opponentFormation: "4-3-3A", squadStrength: "Inferior", isHome: false },
+      baseRec
+    );
+    expect(validated.provenance.primary.isValidated).toBe(true);
+    expect(validated.provenance.primary.badgeText).toContain(
+      "Validado no teu Log (2V-1E-0D · 2.33 PPG)"
+    );
+  });
+
+  it("10. Learning Loop auto-promotes alternative with >= 3 games and >= +0.4 PPG over Primary", () => {
+    const baseRec = calculateCounterTactic({
+      opponentFormation: "4-3-3A",
+      opponentStyle: "Pelas Alas",
+      venue: "Fora",
+      opponentStadiumLevel: 1,
+      squadStrength: "Inferior",
+      refereeSeverity: "Amarelo",
+      opponentTrainingCamp: false,
+    });
+    // Primary = 4-5-1 Remate de Longe, Conservative = 5-3-1-1 Contra-ataque
+    const matches: AnalyticsMatchRecord[] = [
+      // Primary: 3 games -> 1V 0E 2D = 1.00 PPG
+      makeMatch({ opponentFormation: "4-3-3A", strengthDiff: "Inferior", isHome: false, usedFormation: "4-5-1", usedStyle: "Remate de Longe", goalsFor: 1, goalsAgainst: 0 }),
+      makeMatch({ opponentFormation: "4-3-3A", strengthDiff: "Inferior", isHome: false, usedFormation: "4-5-1", usedStyle: "Remate de Longe", goalsFor: 0, goalsAgainst: 2 }),
+      makeMatch({ opponentFormation: "4-3-3A", strengthDiff: "Inferior", isHome: false, usedFormation: "4-5-1", usedStyle: "Remate de Longe", goalsFor: 0, goalsAgainst: 1 }),
+      // Conservative (5-3-1-1 Contra-ataque): 3 games -> 2V 1E 0D = 2.33 PPG (+1.33 >= 0.4!)
+      makeMatch({ opponentFormation: "4-3-3A", strengthDiff: "Inferior", isHome: false, usedFormation: "5-3-1-1", usedStyle: "Contra-ataque", goalsFor: 2, goalsAgainst: 0 }),
+      makeMatch({ opponentFormation: "4-3-3A", strengthDiff: "Inferior", isHome: false, usedFormation: "5-3-1-1", usedStyle: "Contra-ataque", goalsFor: 1, goalsAgainst: 0 }),
+      makeMatch({ opponentFormation: "4-3-3A", strengthDiff: "Inferior", isHome: false, usedFormation: "5-3-1-1", usedStyle: "Contra-ataque", goalsFor: 1, goalsAgainst: 1 }),
+    ];
+
+    const loop = evaluateLearningLoop(
+      matches,
+      { opponentFormation: "4-3-3A", squadStrength: "Inferior", isHome: false },
+      baseRec
+    );
+
+    expect(loop.promotedFrom).toBe("conservative");
+    expect(loop.effectiveRecommendation.primary.formation).toBe("5-3-1-1");
+    expect(loop.provenance.primary.isPromoted).toBe(true);
+    expect(loop.provenance.primary.badgeText).toContain("Promovido pelo teu Log");
+    expect(loop.originalPrimaryLabel).toBe("4-5-1 · Remate de Longe");
+    expect(loop.effectiveRecommendation.conservative.formation).toBe("4-5-1");
+  });
+
+  it("11. Computes Real Effectiveness Summary with top formations by PPG and critical matchups", () => {
+    const matches: AnalyticsMatchRecord[] = [
+      makeMatch({ opponentFormation: "4-3-3A", usedFormation: "5-3-1-1", usedStyle: "Contra-ataque", goalsFor: 2, goalsAgainst: 0 }),
+      makeMatch({ opponentFormation: "4-3-3A", usedFormation: "5-3-1-1", usedStyle: "Contra-ataque", goalsFor: 1, goalsAgainst: 0 }),
+      makeMatch({ opponentFormation: "4-4-2B", usedFormation: "4-3-3A", usedStyle: "Pelas Alas", goalsFor: 0, goalsAgainst: 2 }),
+      makeMatch({ opponentFormation: "4-4-2B", usedFormation: "4-3-3A", usedStyle: "Pelas Alas", goalsFor: 1, goalsAgainst: 1 }),
+    ];
+
+    const summary = computeRealEffectivenessSummary(matches);
+    expect(summary.totalCompleted).toBe(4);
+    expect(summary.topFormations[0]?.usedFormation).toBe("5-3-1-1");
+    expect(summary.topFormations[0]?.ppg).toBe(3);
+    expect(summary.criticalMatchups).toHaveLength(1);
+    expect(summary.criticalMatchups[0]?.opponentFormation).toBe("4-4-2B");
+    expect(summary.criticalMatchups[0]?.ppg).toBe(0.5);
   });
 });

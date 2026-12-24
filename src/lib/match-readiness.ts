@@ -8,12 +8,21 @@ export type ReadinessFieldKey =
   | "prepSpecialistsReady"
   | "prepSpySent";
 
+export type OptionalBonusFieldKey = "prepNationalityBonus";
+
 export interface ReadinessItemMeta {
   key: ReadinessFieldKey;
   label: string;
   shortLabel: string;
   hint: string;
 }
+
+export const NATIONALITY_BONUS_ITEM = {
+  key: "prepNationalityBonus" as const,
+  label: "Bónus Nacionalidade (6+)",
+  shortLabel: "Bónus Nac. 6+",
+  hint: "Opcional: 6+ titulares da mesma nacionalidade ativam bónus de química no OSM sem penalizar os 4 checks obrigatórios.",
+};
 
 export const MATCH_READINESS_ITEMS: readonly ReadinessItemMeta[] = [
   {
@@ -47,6 +56,7 @@ export interface MatchReadinessStateInput {
   prepNoListedStarters?: boolean | null;
   prepSpecialistsReady?: boolean | null;
   prepSpySent?: boolean | null;
+  prepNationalityBonus?: boolean | null;
 }
 
 export interface MatchReadinessEvaluation {
@@ -56,6 +66,7 @@ export interface MatchReadinessEvaluation {
   missingItems: ReadinessItemMeta[];
   minutesUntilKickoff: number | null;
   isUrgentWindow: boolean;
+  hasNationalityBonus: boolean;
 }
 
 export function evaluateMatchReadiness(
@@ -88,5 +99,6 @@ export function evaluateMatchReadiness(
     missingItems,
     minutesUntilKickoff,
     isUrgentWindow,
+    hasNationalityBonus: state.prepNationalityBonus === true,
   };
 }

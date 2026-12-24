@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   analyzeSectorMatchup,
+  applyMetaOverridesToMatrix,
   calculateCounterTactic,
   DEFAULT_TACTICS_MATRIX,
   estimateSquadStrength,
+  evaluateTacticCoherence,
   getSliderDescriptor,
 } from "@/lib/tactics-engine";
 import {
@@ -419,5 +421,137 @@ describe("OSM Dynamic Counter-Tactics Engine", () => {
     ).toBe(true);
 
     expect(analyzeSectorMatchup({}, {})).toBeNull();
+  });
+
+  it("16. Evaluates Tactic Coherence (0-100) across all 5 deterministic rules and grades", () => {
+    // Clean coherent setup -> 100 / OTIMO
+    const clean = evaluateTacticCoherence({
+      formation: "4-5-1",
+      playStyle: "Remate de Longe",
+      marking: "Zona",
+      offsideTrap: false,
+      sliders: { pressing: 36, style: 21, tempo: 49 },
+      aggression: "Agressivo",
+      lineInstructions: {
+        attack: "Apoiar Meio-Campo",
+        midfield: "Proteger a Defesa",
+        defense: "Defender Profundo",
+      },
+      refereeSeverity: "Amarelo",
+      squadStrength: "Inferior",
+      ownDefRating: 80,
+      opponentAttRating: 93,
+    });
+    expect(clean.score).toBe(100);
+    expect(clean.grade).toBe("OTIMO");
+    expect(clean.issues).toHaveLength(0);
+
+    // Homem-a-Homem + FdJ (-35) + 5-back/Counter + FdJ (-30) + Counter sliders out of band (-15) -> 20 / CRITICO
+    const critical = evaluateTacticCoherence({
+      formation: "5-3-1-1",
+      playStyle: "Contra-ataque",
+      marking: "Homem",
+      offsideTrap: true,
+      sliders: { pressing: 40, style: 60, tempo: 50 }, // style > 45 and tempo < 65
+      aggression: "Normal",
+      lineInstructions: {
+        attack: "Apoiar Meio-Campo",
+        midfield: "Proteger a Defesa",
+        defense: "Defender Profundo",
+      },
+    });
+    expect(critical.score).toBe(20);
+    expect(critical.grade).toBe("CRITICO");
+    expect(critical.issues.map((i) => i.code)).toEqual([
+      "MAN_MARKING_OFFSIDE",
+      "LOW_BLOCK_OFFSIDE",
+      "STYLE_SLIDER_BAND",
+    ]);
+
+    // Pressing > 60 + Agressivo w/ Red ref (-20) + Midfield Avançar w/ opp ATT >= own DEF + 8 (-15) + Jogo de Passes tempo 75 (-15) -> 50 / CRITICO
+    const warnings = evaluateTacticCoherence({
+      formation: "4-3-3B",
+      playStyle: "Jogo de Passes",
+      marking: "Zona",
+      offsideTrap: false,
+      sliders: { pressing: 72, style: 65, tempo: 75 },
+      aggression: "Agressivo",
+      lineInstructions: {
+        attack: "Apenas Ataque",
+        midfield: "Avançar",
+        defense: "Defender Profundo",
+      },
+      refereeSeverity: "Vermelho",
+      squadStrength: "Equilibrado",
+      ownDefRating: 80,
+      opponentAttRating: 93,
+    });
+    expect(warnings.score).toBe(50);
+    expect(warnings.grade).toBe("CRITICO");
+    expect(warnings.issues.map((i) => i.code)).toEqual([
+      "STYLE_SLIDER_BAND",
+      "HIGH_PRESS_STRICT_REF",
+      "MIDFIELD_PUSH_UNDERDOG",
+    ]);
+
+    // Pelas Alas tempo out of [44..74] -> -15 -> 85 / OTIMO
+    const wingsBand = evaluateTacticCoherence({
+      formation: "4-3-3A",
+      playStyle: "Pelas Alas",
+      marking: "Zona",
+      offsideTrap: false,
+      sliders: { pressing: 55, style: 60, tempo: 82 },
+      aggression: "Normal",
+      lineInstructions: {
+        attack: "Apenas Ataque",
+        midfield: "Manter Posição",
+        defense: "Defender Profundo",
+      },
+    });
+    expect(wingsBand.score).toBe(85);
+    expect(wingsBand.grade).toBe("OTIMO");
+    expect(wingsBand.issues[0]?.code).toBe("STYLE_SLIDER_BAND");
+  });
+
+  it("17. Applies Meta Pack overrides immutably without mutating DEFAULT_TACTICS_MATRIX", () => {
+    const merged = applyMetaOverridesToMatrix(DEFAULT_TACTICS_MATRIX, [
+      {
+        rivalFormation: "4-3-3A",
+        strengthTier: "underdog",
+        formation: "5-3-1-1",
+        playStyle: "Contra-ataque",
+        attackLine: "Apoiar Meio-Campo",
+        midfieldLine: "Proteger a Defesa",
+        defenseLine: "Defender Profundo",
+        marking: "Zona",
+        offsideTrap: false,
+        sliderPressing: 32,
+        sliderStyle: 25,
+        sliderTempo: 70,
+        notes: "Override Meta 2026/27",
+        metaVersion: "2026.2",
+      },
+    ]);
+
+    const res = calculateCounterTactic(
+      {
+        opponentFormation: "4-3-3A",
+        opponentStyle: "Pelas Alas",
+        venue: "Fora",
+        opponentStadiumLevel: 1,
+        squadStrength: "Inferior",
+        refereeSeverity: "Amarelo",
+        opponentTrainingCamp: false,
+      },
+      merged
+    );
+
+    expect(res.primary.formation).toBe("5-3-1-1");
+    expect(res.primary.playStyle).toBe("Contra-ataque");
+    expect(res.primary.rationale).toContain("Override Meta 2026/27");
+    // Original matrix remains untouched
+    expect(DEFAULT_TACTICS_MATRIX.formations["4-3-3A"].underdog.formation).toBe(
+      "4-5-1"
+    );
   });
 });

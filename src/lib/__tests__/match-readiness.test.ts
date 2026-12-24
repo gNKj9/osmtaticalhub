@@ -80,4 +80,34 @@ describe("OSM Matchday Readiness Checklist", () => {
     expect(res.minutesUntilKickoff).toBe(90);
     expect(res.isUrgentWindow).toBe(true);
   });
+
+  it("4. Tracks optional Nationality Bonus (6+) without penalizing the 4 mandatory readiness checks", () => {
+    const readyWithoutBonus = evaluateMatchReadiness(
+      {
+        prepLineupReady: true,
+        prepNoListedStarters: true,
+        prepSpecialistsReady: true,
+        prepSpySent: true,
+        prepNationalityBonus: false,
+      },
+      "16:35",
+      new Date(2026, 11, 24, 15, 30, 0)
+    );
+    expect(readyWithoutBonus.completedCount).toBe(4);
+    expect(readyWithoutBonus.isReady).toBe(true);
+    expect(readyWithoutBonus.isUrgentWindow).toBe(false);
+    expect(readyWithoutBonus.hasNationalityBonus).toBe(false);
+
+    const incompleteWithBonus = evaluateMatchReadiness(
+      {
+        prepLineupReady: true,
+        prepNationalityBonus: true,
+      },
+      "16:35",
+      new Date(2026, 11, 24, 15, 30, 0)
+    );
+    expect(incompleteWithBonus.completedCount).toBe(1);
+    expect(incompleteWithBonus.isReady).toBe(false);
+    expect(incompleteWithBonus.hasNationalityBonus).toBe(true);
+  });
 });

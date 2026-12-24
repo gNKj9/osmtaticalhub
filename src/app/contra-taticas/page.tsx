@@ -11,17 +11,27 @@ import {
   FlaskConical,
   Home,
   Lightbulb,
+  Package,
   Plane,
   Shield,
   Swords,
+  TrendingDown,
+  Trophy,
   Zap,
 } from "lucide-react";
 import { useSlots } from "@/context/slot-context";
 import {
   analyzeSectorMatchup,
+  applyMetaOverridesToMatrix,
   calculateCounterTactic,
+  DEFAULT_TACTICS_MATRIX,
   estimateSquadStrength,
 } from "@/lib/tactics-engine";
+import {
+  computeRealEffectivenessSummary,
+  evaluateLearningLoop,
+} from "@/lib/meta-analytics";
+import type { TacticMetaOverrideDTO } from "@/lib/meta-pack-schema";
 import {
   OPPONENT_FORMATIONS,
   PLAY_STYLES,
@@ -41,6 +51,8 @@ import {
 } from "@/lib/tactics-types";
 import type { MatchLogDTO, SourcePreset } from "@/lib/match-validation";
 import { TacticResultCard } from "@/components/tactics/tactic-result-card";
+import { TacticCoherenceSandbox } from "@/components/tactics/tactic-coherence-sandbox";
+import { MetaPackModal } from "@/components/tactics/meta-pack-modal";
 import { MatrixInspectorButton } from "@/components/tactics/matrix-inspector";
 import {
   LogMatchModal,
@@ -94,6 +106,8 @@ export default function ContraTaticasPage() {
   const [subView, setSubView] = useState<SubView>("calculator");
   const [matches, setMatches] = useState<MatchLogDTO[]>([]);
   const [matchesLoading, setMatchesLoading] = useState(true);
+  const [overrides, setOverrides] = useState<TacticMetaOverrideDTO[]>([]);
+  const [metaPackModalOpen, setMetaPackModalOpen] = useState(false);
   const [matchDraft, setMatchDraft] = useState<MatchDraft | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
@@ -188,8 +202,48 @@ export default function ContraTaticasPage() {
     }
   }, [strengthEstimate]);
 
-  const [recommendation, setRecommendation] = useState<TacticalRecommendation>(
-    () => calculateCounterTactic(INITIAL_INPUT)
+  const [activeInput, setActiveInput] = useState<TacticalInput>(INITIAL_INPUT);
+
+  const mergedMatrix = useMemo(
+    () => applyMetaOverridesToMatrix(DEFAULT_TACTICS_MATRIX, overrides),
+    [overrides]
+  );
+
+  const baseRecommendation = useMemo<TacticalRecommendation>(
+    () => calculateCounterTactic(activeInput, mergedMatrix),
+    [activeInput, mergedMatrix]
+  );
+
+  const learningLoop = useMemo(
+    () =>
+      evaluateLearningLoop(
+        matches,
+        {
+          opponentFormation: activeInput.opponentFormation,
+          squadStrength: activeInput.squadStrength,
+          isHome: activeInput.venue === "Casa",
+        },
+        baseRecommendation
+      ),
+    [matches, activeInput, baseRecommendation]
+  );
+
+  const recommendation = learningLoop.effectiveRecommendation;
+
+  const hasActiveOverride = useMemo(
+    () =>
+      overrides.some(
+        (ov) =>
+          ov.rivalFormation === activeInput.opponentFormation &&
+          (ov.strengthTier === "all" ||
+            ov.strengthTier === baseRecommendation.profileUsed)
+      ),
+    [overrides, activeInput.opponentFormation, baseRecommendation.profileUsed]
+  );
+
+  const realEffectiveness = useMemo(
+    () => computeRealEffectivenessSummary(matches),
+    [matches]
   );
 
   const refreshMatches = useCallback(async () => {
@@ -203,9 +257,21 @@ export default function ContraTaticasPage() {
     }
   }, []);
 
+  const refreshOverrides = useCallback(async () => {
+    try {
+      const res = await fetch("/api/tactics/overrides", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as { overrides: TacticMetaOverrideDTO[] };
+      setOverrides(data.overrides);
+    } catch {
+      // Non-blocking overrides load
+    }
+  }, []);
+
   useEffect(() => {
     void refreshMatches();
-  }, [refreshMatches]);
+    void refreshOverrides();
+  }, [refreshMatches, refreshOverrides]);
 
   const pendingCount = useMemo(
     () => matches.filter((m) => m.status === "PENDING").length,
@@ -217,7 +283,7 @@ export default function ContraTaticasPage() {
   );
 
   function computeNow(nextInput: TacticalInput) {
-    setRecommendation(calculateCounterTactic(nextInput));
+    setActiveInput(nextInput);
   }
 
   function handleSubmit(event: FormEvent) {
@@ -305,7 +371,19 @@ export default function ContraTaticasPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="open-meta-pack-button"
+              onClick={() => setMetaPackModalOpen(true)}
+              className="osm-pill-cyan inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase"
+            >
+              <Package className="h-3.5 w-3.5" />
+              <span>
+                Pacotes de Meta
+                {overrides.length > 0 ? ` (${overrides.length})` : ""}
+              </span>
+            </button>
             <MatrixInspectorButton />
           </div>
         </div>
@@ -925,7 +1003,113 @@ export default function ContraTaticasPage() {
 
             <TacticResultCard
               recommendation={recommendation}
+              learningLoop={learningLoop}
+              hasActiveOverride={hasActiveOverride}
+              sectorContext={{
+                ownDefRating:
+                  activeSlot?.defRating ??
+                  (ownRatingInput.trim() ? Number(ownRatingInput) : null),
+                opponentAttRating: oppAttInput.trim()
+                  ? Number(oppAttInput)
+                  : null,
+              }}
               onLogMatch={handleOpenLogModal}
+            />
+
+            {/* Compact Real Effectiveness & Meta Evolution Panel */}
+            <section
+              data-testid="real-effectiveness-panel"
+              className="osm-card space-y-3 p-4 sm:p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Trophy className="h-4 w-4 text-[#F5B82E]" />
+                  <h3 className="osm-card-gold-title text-base">
+                    Eficácia Real & Evolução do Meta
+                  </h3>
+                </div>
+                <span className="font-mono-tabular text-[11px] text-sky-200/75">
+                  {realEffectiveness.totalCompleted} jogos concluídos no Log
+                </span>
+              </div>
+
+              {realEffectiveness.totalCompleted === 0 ? (
+                <p className="text-xs text-sky-200/75">
+                  Regista resultados no Match Log para ativar o Learning Loop
+                  (validação automática a partir de 3 jogos e auto-promoção por
+                  PPG).
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div className="osm-card-inset rounded-xl p-3">
+                    <span className="flex items-center gap-1.5 font-display text-xs font-extrabold tracking-wider text-[#9CF881] uppercase">
+                      <Trophy className="h-3.5 w-3.5" />
+                      Top Formações por PPG
+                    </span>
+                    <div className="mt-2 space-y-1.5">
+                      {realEffectiveness.topFormations.map((f) => (
+                        <div
+                          key={`${f.usedFormation}|${f.usedStyle}`}
+                          className="flex items-center justify-between gap-2 text-xs"
+                        >
+                          <span className="truncate font-semibold text-white">
+                            {f.usedFormation} · {f.usedStyle}
+                          </span>
+                          <span className="shrink-0 font-mono-tabular font-bold text-[#4CC827]">
+                            {f.ppg.toFixed(2)} PPG ({f.wins}V-{f.draws}E-
+                            {f.losses}D)
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="osm-card-inset rounded-xl p-3">
+                    <span className="flex items-center gap-1.5 font-display text-xs font-extrabold tracking-wider text-rose-300 uppercase">
+                      <TrendingDown className="h-3.5 w-3.5" />
+                      Matchups Críticos (&lt; 1.2 PPG)
+                    </span>
+                    {realEffectiveness.criticalMatchups.length === 0 ? (
+                      <p className="mt-2 text-[11px] text-sky-200/75">
+                        Sem matchups críticos no teu histórico atual.
+                      </p>
+                    ) : (
+                      <div className="mt-2 space-y-1.5">
+                        {realEffectiveness.criticalMatchups.map((m) => (
+                          <div
+                            key={`${m.opponentFormation}|${m.usedFormation}|${m.usedStyle}`}
+                            className="flex items-center justify-between gap-2 text-xs"
+                          >
+                            <span className="truncate text-rose-100">
+                              {m.usedFormation} vs {m.opponentFormation}
+                            </span>
+                            <span className="shrink-0 font-mono-tabular font-bold text-rose-400">
+                              {m.ppg.toFixed(2)} PPG ({m.wins}V-{m.draws}E-
+                              {m.losses}D)
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* Quick Tactic Simulator & Coherence Validator */}
+            <TacticCoherenceSandbox
+              key={`${recommendation.primary.formation}-${recommendation.primary.playStyle}-${activeInput.opponentFormation}-${activeInput.refereeSeverity}`}
+              baseSetup={recommendation.primary}
+              contextInput={activeInput}
+              ownDefRating={
+                activeSlot?.defRating ??
+                (ownRatingInput.trim() ? Number(ownRatingInput) : null)
+              }
+              opponentAttRating={
+                oppAttInput.trim() ? Number(oppAttInput) : null
+              }
+              onLogManual={handleOpenLogModal}
+              onOverrideSaved={refreshOverrides}
             />
           </div>
         </div>
@@ -966,6 +1150,15 @@ export default function ContraTaticasPage() {
         activeSlot={activeSlot}
         onClose={() => setMatchDraft(null)}
         onSaved={handleMatchSaved}
+      />
+
+      {/* Persistent Meta Packs (Import/Export JSON) Modal */}
+      <MetaPackModal
+        open={metaPackModalOpen}
+        overrides={overrides}
+        currentRecommendation={recommendation}
+        onClose={() => setMetaPackModalOpen(false)}
+        onChanged={refreshOverrides}
       />
     </div>
   );

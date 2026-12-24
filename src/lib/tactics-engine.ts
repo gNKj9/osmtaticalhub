@@ -1,7 +1,12 @@
 import defaultMatrixJson from "@/config/tactics-matrix.json";
 import type {
+  AggressionLevel,
   AppliedModifiers,
+  Formation,
   LineInstructions,
+  MarkingType,
+  PlayStyle,
+  RefereeSeverity,
   SquadStrength,
   TacticalInput,
   TacticalRecommendation,
@@ -9,6 +14,7 @@ import type {
   TacticsMatrixConfig,
   TacticSetup,
 } from "@/lib/tactics-types";
+import type { MetaOverrideInput } from "@/lib/meta-pack-schema";
 
 export const DEFAULT_TACTICS_MATRIX =
   defaultMatrixJson as unknown as TacticsMatrixConfig;
@@ -585,4 +591,231 @@ export function analyzeSectorMatchup(
     suggestsDisableOffside,
     suggestsShootOnSight,
   };
+}
+
+export type CoherenceGrade = "OTIMO" | "ATENCAO" | "CRITICO";
+
+export interface CoherenceIssue {
+  code:
+    | "MAN_MARKING_OFFSIDE"
+    | "LOW_BLOCK_OFFSIDE"
+    | "STYLE_SLIDER_BAND"
+    | "HIGH_PRESS_STRICT_REF"
+    | "MIDFIELD_PUSH_UNDERDOG";
+  severity: "critical" | "warning";
+  penalty: number;
+  title: string;
+  detail: string;
+}
+
+export interface TacticCoherenceInput {
+  formation: Formation;
+  playStyle: PlayStyle;
+  marking: MarkingType;
+  offsideTrap: boolean;
+  sliders: TacticalSliders;
+  aggression: AggressionLevel;
+  lineInstructions: LineInstructions;
+  refereeSeverity?: RefereeSeverity;
+  squadStrength?: SquadStrength;
+  ownDefRating?: number | null;
+  opponentAttRating?: number | null;
+}
+
+export interface TacticCoherenceResult {
+  score: number;
+  grade: CoherenceGrade;
+  issues: CoherenceIssue[];
+}
+
+export function evaluateTacticCoherence(
+  config: TacticCoherenceInput
+): TacticCoherenceResult {
+  const issues: CoherenceIssue[] = [];
+
+  // 1. Critical (-35): Homem-a-Homem + Fora-de-Jogo = Sim
+  if (config.marking === "Homem" && config.offsideTrap) {
+    issues.push({
+      code: "MAN_MARKING_OFFSIDE",
+      severity: "critical",
+      penalty: 35,
+      title: "Homem-a-Homem + Fora-de-Jogo ativo",
+      detail:
+        "Marcação individual quebra o alinhamento da linha defensiva — desliga o Fora-de-Jogo ou muda para Marcação à Zona.",
+    });
+  }
+
+  // 2. Critical (-30): 5/6 defenders OR Contra-ataque + Fora-de-Jogo = Sim
+  const isFiveOrSixBack = /^[56]-/.test(config.formation);
+  const isCounterStyle = config.playStyle === "Contra-ataque";
+  if ((isFiveOrSixBack || isCounterStyle) && config.offsideTrap) {
+    issues.push({
+      code: "LOW_BLOCK_OFFSIDE",
+      severity: "critical",
+      penalty: 30,
+      title: isFiveOrSixBack
+        ? `Linha de ${config.formation.slice(0, 1)} defesas com Fora-de-Jogo ativo`
+        : "Contra-Ataque com Fora-de-Jogo ativo",
+      detail:
+        "Blocos recuados (5/6 defesas ou Contra-Ataque) jogam baixo; ativar a armadilha de fora-de-jogo abre bolas mortais nas costas.",
+    });
+  }
+
+  // 3. Warning (-15): Sliders outside safe band for chosen Play Style
+  if (
+    config.playStyle === "Jogo de Passes" &&
+    (config.sliders.tempo < 40 || config.sliders.tempo > 60)
+  ) {
+    issues.push({
+      code: "STYLE_SLIDER_BAND",
+      severity: "warning",
+      penalty: 15,
+      title: `Tempo (${config.sliders.tempo}) fora da banda do Jogo de Passes`,
+      detail:
+        "Banda segura para Jogo de Passes: Tempo entre 40 e 60 para manter posse controlada sem precipitar passes.",
+    });
+  } else if (
+    config.playStyle === "Pelas Alas" &&
+    (config.sliders.tempo < 44 || config.sliders.tempo > 74)
+  ) {
+    issues.push({
+      code: "STYLE_SLIDER_BAND",
+      severity: "warning",
+      penalty: 15,
+      title: `Tempo (${config.sliders.tempo}) fora da banda de Pelas Alas`,
+      detail:
+        "Banda segura para Pelas Alas: Tempo entre 44 e 74 para equilibrar amplitude e precisão dos cruzamentos.",
+    });
+  } else if (
+    config.playStyle === "Contra-ataque" &&
+    (config.sliders.style > 45 || config.sliders.tempo < 65)
+  ) {
+    issues.push({
+      code: "STYLE_SLIDER_BAND",
+      severity: "warning",
+      penalty: 15,
+      title: `Sliders desalinhados do Contra-Ataque (E:${config.sliders.style} / T:${config.sliders.tempo})`,
+      detail:
+        "Banda segura para Contra-Ataque: Estilo ≤ 45 (bloco baixo) e Tempo ≥ 65 (transição rápida).",
+    });
+  }
+
+  // 4. Warning (-20): Pressing > 60 + Agressivo/Bruto with Laranja/Vermelho referee
+  const isStrictRef =
+    config.refereeSeverity === "Laranja" ||
+    config.refereeSeverity === "Vermelho";
+  const isHighAggression =
+    config.aggression === "Agressivo" || config.aggression === "Bruto";
+  if (config.sliders.pressing > 60 && isHighAggression && isStrictRef) {
+    issues.push({
+      code: "HIGH_PRESS_STRICT_REF",
+      severity: "warning",
+      penalty: 20,
+      title: `Risco de cartões: Pressão ${config.sliders.pressing} + ${config.aggression} (Árbitro ${config.refereeSeverity})`,
+      detail:
+        "Pressão alta combinada com desarme agressivo sob árbitro rigoroso dispara o risco de expulsão ou penálti.",
+    });
+  }
+
+  // 5. Warning (-15): Médios = Avançar (Apoiar avançados) when underdog OR opp ATT >= own DEF + 8
+  const isInferiorStrength =
+    config.squadStrength === "Inferior" ||
+    config.squadStrength === "Muito Inferior";
+  const hasHeavyAttGap =
+    isValidRating(config.opponentAttRating) &&
+    isValidRating(config.ownDefRating) &&
+    config.opponentAttRating >= config.ownDefRating + 8;
+
+  if (
+    config.lineInstructions.midfield === "Avançar" &&
+    (isInferiorStrength || hasHeavyAttGap)
+  ) {
+    issues.push({
+      code: "MIDFIELD_PUSH_UNDERDOG",
+      severity: "warning",
+      penalty: 15,
+      title: "Médios a Apoiar Avançados em desvantagem defensiva",
+      detail:
+        "Subir o meio-campo contra um adversário superior (ou ATA rival ≥ tua DEF + 8) deixa os centrais expostos; prefere Manter Posição ou Proteger a Defesa.",
+    });
+  }
+
+  const totalPenalty = issues.reduce((acc, item) => acc + item.penalty, 0);
+  const score = clamp(100 - totalPenalty, 0, 100);
+  const hasCritical = issues.some((i) => i.severity === "critical");
+
+  const grade: CoherenceGrade =
+    score >= 80 && !hasCritical
+      ? "OTIMO"
+      : score >= 55
+        ? "ATENCAO"
+        : "CRITICO";
+
+  return { score, grade, issues };
+}
+
+export function applyMetaOverridesToMatrix(
+  baseConfig: TacticsMatrixConfig,
+  overrides: readonly Pick<
+    MetaOverrideInput,
+    | "rivalFormation"
+    | "strengthTier"
+    | "formation"
+    | "playStyle"
+    | "attackLine"
+    | "midfieldLine"
+    | "defenseLine"
+    | "marking"
+    | "offsideTrap"
+    | "sliderPressing"
+    | "sliderStyle"
+    | "sliderTempo"
+    | "notes"
+    | "metaVersion"
+  >[]
+): TacticsMatrixConfig {
+  if (overrides.length === 0) {
+    return baseConfig;
+  }
+
+  const merged: TacticsMatrixConfig = structuredClone(baseConfig);
+  const latestVersion = overrides[0]?.metaVersion;
+  if (latestVersion) {
+    merged.metaVersion = `${baseConfig.metaVersion}+${latestVersion}`;
+  }
+
+  for (const ov of overrides) {
+    const rule = merged.formations[ov.rivalFormation];
+    if (!rule) continue;
+
+    const templatePatch = {
+      formation: ov.formation,
+      playStyle: ov.playStyle,
+      lineInstructions: {
+        attack: ov.attackLine,
+        midfield: ov.midfieldLine,
+        defense: ov.defenseLine,
+      },
+      marking: ov.marking,
+      offsideTrap: ov.offsideTrap,
+      baseSliders: {
+        pressing: clamp(ov.sliderPressing, 0, 100),
+        style: clamp(ov.sliderStyle, 0, 100),
+        tempo: clamp(ov.sliderTempo, 0, 100),
+      },
+      rationale:
+        ov.notes && ov.notes.trim().length > 0
+          ? `[Meta Override] ${ov.notes.trim()}`
+          : `[Meta Override ${ov.metaVersion ?? "custom"}] Regra personalizada aplicada contra ${ov.rivalFormation}.`,
+    };
+
+    if (ov.strengthTier === "all" || ov.strengthTier === "favorable") {
+      rule.favorable = { ...templatePatch };
+    }
+    if (ov.strengthTier === "all" || ov.strengthTier === "underdog") {
+      rule.underdog = { ...templatePatch };
+    }
+  }
+
+  return merged;
 }

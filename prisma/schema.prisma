@@ -68,6 +68,7 @@ model MatchLog {
   prepNoListedStarters Boolean @default(false)
   prepSpecialistsReady Boolean @default(false)
   prepSpySent          Boolean @default(false)
+  prepNationalityBonus Boolean @default(false)
 
   // Resultado (opcional para guardar como "Pendente")
   status            String   @default("PENDING") // "PENDING" | "COMPLETED"
@@ -164,4 +165,27 @@ model TrainingConfig {
   telegramAlertsEnabled Boolean  @default(false)
   telegramChatId        String?
   updatedAt             DateTime @updatedAt
+}
+
+model TacticMetaOverride {
+  id             String   @id @default(cuid())
+  rivalFormation String   // ex: "4-3-3A"
+  strengthTier   String   // "favorable" | "underdog" | "all"
+  formation      String
+  playStyle      String
+  attackLine     String
+  midfieldLine   String
+  defenseLine    String
+  marking        String   // "Zona" | "Homem"
+  offsideTrap    Boolean  @default(false)
+  sliderPressing Int
+  sliderStyle    Int
+  sliderTempo    Int
+  notes          String?
+  metaVersion    String   @default("custom")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([rivalFormation, strengthTier])
+  @@index([rivalFormation])
 }

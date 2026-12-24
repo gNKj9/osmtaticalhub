@@ -6,10 +6,13 @@ import {
   CheckCircle2,
   Circle,
   ClipboardCheck,
+  Flag,
 } from "lucide-react";
 import {
   evaluateMatchReadiness,
   MATCH_READINESS_ITEMS,
+  NATIONALITY_BONUS_ITEM,
+  type OptionalBonusFieldKey,
   type ReadinessFieldKey,
 } from "@/lib/match-readiness";
 import type { MatchLogDTO } from "@/lib/match-validation";
@@ -29,12 +32,14 @@ export function MatchReadinessChecklist({
   compact = false,
   onUpdated,
 }: MatchReadinessChecklistProps) {
-  const [busyKey, setBusyKey] = useState<ReadinessFieldKey | null>(null);
+  const [busyKey, setBusyKey] = useState<
+    ReadinessFieldKey | OptionalBonusFieldKey | null
+  >(null);
   const [error, setError] = useState<string | null>(null);
 
   const readiness = evaluateMatchReadiness(match, simulationTime, now);
 
-  async function toggleItem(key: ReadinessFieldKey) {
+  async function toggleItem(key: ReadinessFieldKey | OptionalBonusFieldKey) {
     const nextValue = !(match[key] === true);
     setError(null);
     setBusyKey(key);
@@ -170,6 +175,33 @@ export function MatchReadinessChecklist({
             </button>
           );
         })}
+      </div>
+
+      {/* Optional Nationality Bonus (6+) Pill — Never penalizes the 4 required checks */}
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#3589B8]/25 pt-2">
+        <button
+          type="button"
+          disabled={busyKey === NATIONALITY_BONUS_ITEM.key}
+          title={NATIONALITY_BONUS_ITEM.hint}
+          aria-pressed={readiness.hasNationalityBonus}
+          data-testid="readiness-toggle-prepNationalityBonus"
+          onClick={() => void toggleItem(NATIONALITY_BONUS_ITEM.key)}
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-display text-[11px] font-extrabold tracking-wider uppercase transition disabled:opacity-60 ${
+            readiness.hasNationalityBonus
+              ? "border-[#F5B82E]/75 bg-[#F5B82E]/20 text-[#FFE17D]"
+              : "border-[#3589B8]/35 bg-[#062338]/75 text-sky-200/80 hover:border-[#F5B82E]/60 hover:text-white"
+          }`}
+        >
+          <Flag className="h-3 w-3 shrink-0" />
+          <span>
+            {readiness.hasNationalityBonus
+              ? `+ ${NATIONALITY_BONUS_ITEM.shortLabel} Ativo`
+              : `+ ${NATIONALITY_BONUS_ITEM.shortLabel} (Opcional)`}
+          </span>
+        </button>
+        <span className="text-[10px] text-sky-200/70">
+          6+ titulares mesma nacionalidade · bónus extra sem penalizar 4/4
+        </span>
       </div>
 
       {error && (

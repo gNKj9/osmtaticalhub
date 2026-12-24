@@ -89,6 +89,7 @@ export async function POST(request: Request) {
         prepNoListedStarters: rest.prepNoListedStarters ?? false,
         prepSpecialistsReady: rest.prepSpecialistsReady ?? false,
         prepSpySent: rest.prepSpySent ?? false,
+        prepNationalityBonus: rest.prepNationalityBonus ?? false,
         status: rest.status,
         goalsFor: rest.goalsFor ?? null,
         goalsAgainst: rest.goalsAgainst ?? null,

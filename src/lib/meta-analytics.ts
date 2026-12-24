@@ -2,7 +2,10 @@ import { DEFAULT_TACTICS_MATRIX } from "@/lib/tactics-engine";
 import {
   OPPONENT_FORMATIONS,
   type Formation,
+  type SquadStrength,
+  type TacticalRecommendation,
   type TacticsMatrixConfig,
+  type TacticSetup,
 } from "@/lib/tactics-types";
 
 export type ConfidenceLevel = "Baixa" | "Média" | "Alta";
@@ -14,6 +17,7 @@ export interface AnalyticsMatchRecord {
   isHome: boolean;
   opponentFormation: string;
   opponentStyle: string;
+  strengthDiff?: string;
   usedFormation: string;
   usedStyle: string;
   sourcePreset?: string;
@@ -510,5 +514,392 @@ export function computeExtraMetaStats(
     humanWinRate: humanTotal > 0 ? pct(humanWins, humanTotal) : null,
     botMatches: botTotal,
     botWinRate: botTotal > 0 ? pct(botWins, botTotal) : null,
+  };
+}
+
+export type LearningStrengthTier = "favorable" | "balanced" | "underdog";
+
+export interface TacticLogPerformance {
+  usedFormation: string;
+  usedStyle: string;
+  matches: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  ppg: number;
+  winRate: number;
+  avgGoalDiff: number;
+}
+
+export interface PresetProvenance {
+  isValidated: boolean;
+  isPromoted: boolean;
+  badgeText: string;
+  stats: TacticLogPerformance | null;
+  contextLabel: string;
+}
+
+export interface LearningLoopContext {
+  opponentFormation: string;
+  squadStrength: SquadStrength;
+  isHome: boolean;
+}
+
+export interface LearningLoopResult {
+  effectiveRecommendation: TacticalRecommendation;
+  promotedFrom: "conservative" | "offensive" | null;
+  originalPrimaryLabel: string | null;
+  contextScope: "exact" | "tier" | "formation" | "none";
+  sampleSizeInContext: number;
+  provenance: {
+    primary: PresetProvenance;
+    conservative: PresetProvenance;
+    offensive: PresetProvenance;
+  };
+}
+
+const LEARNING_MIN_SAMPLE = 3;
+const AUTO_PROMOTE_PPG_MARGIN = 0.4;
+const HEURISTIC_BASELINE_PPG = 1.5;
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+export function normalizeStrengthTier(
+  strength?: string | null
+): LearningStrengthTier {
+  if (strength === "Muito Superior" || strength === "Superior") {
+    return "favorable";
+  }
+  if (strength === "Inferior" || strength === "Muito Inferior") {
+    return "underdog";
+  }
+  return "balanced";
+}
+
+function aggregateByTactic(
+  list: readonly (AnalyticsMatchRecord & {
+    goalsFor: number;
+    goalsAgainst: number;
+  })[]
+): Map<string, TacticLogPerformance> {
+  const map = new Map<
+    string,
+    {
+      usedFormation: string;
+      usedStyle: string;
+      matches: number;
+      wins: number;
+      draws: number;
+      losses: number;
+      gdSum: number;
+    }
+  >();
+
+  for (const m of list) {
+    const key = `${m.usedFormation}|${m.usedStyle}`;
+    let entry = map.get(key);
+    if (!entry) {
+      entry = {
+        usedFormation: m.usedFormation,
+        usedStyle: m.usedStyle,
+        matches: 0,
+        wins: 0,
+        draws: 0,
+        losses: 0,
+        gdSum: 0,
+      };
+      map.set(key, entry);
+    }
+    entry.matches += 1;
+    entry.gdSum += m.goalsFor - m.goalsAgainst;
+    if (m.goalsFor > m.goalsAgainst) entry.wins += 1;
+    else if (m.goalsFor === m.goalsAgainst) entry.draws += 1;
+    else entry.losses += 1;
+  }
+
+  const out = new Map<string, TacticLogPerformance>();
+  for (const [key, e] of map.entries()) {
+    const points = e.wins * 3 + e.draws;
+    out.set(key, {
+      usedFormation: e.usedFormation,
+      usedStyle: e.usedStyle,
+      matches: e.matches,
+      wins: e.wins,
+      draws: e.draws,
+      losses: e.losses,
+      ppg: round2(points / e.matches),
+      winRate: pct(e.wins, e.matches),
+      avgGoalDiff: round1(e.gdSum / e.matches),
+    });
+  }
+  return out;
+}
+
+function buildProvenance(
+  setup: TacticSetup,
+  statsMap: Map<string, TacticLogPerformance>,
+  contextLabel: string,
+  isPromoted = false
+): PresetProvenance {
+  const key = `${setup.formation}|${setup.playStyle}`;
+  const stats = statsMap.get(key) ?? null;
+  const isValidated = stats !== null && stats.matches >= LEARNING_MIN_SAMPLE;
+
+  const badgeText = isPromoted
+    ? `Promovido pelo teu Log (${stats?.wins ?? 0}V-${stats?.draws ?? 0}E-${stats?.losses ?? 0}D · ${(stats?.ppg ?? 0).toFixed(2)} PPG)`
+    : isValidated
+      ? `Validado no teu Log (${stats.wins}V-${stats.draws}E-${stats.losses}D · ${stats.ppg.toFixed(2)} PPG)`
+      : "Heurística Meta 2026/27";
+
+  return {
+    isValidated,
+    isPromoted,
+    badgeText,
+    stats,
+    contextLabel,
+  };
+}
+
+export function evaluateLearningLoop(
+  matches: readonly AnalyticsMatchRecord[],
+  context: LearningLoopContext,
+  recommendation: TacticalRecommendation
+): LearningLoopResult {
+  const completed = matches.filter(isCompletedWithScore);
+  const targetTier = normalizeStrengthTier(context.squadStrength);
+
+  // Context cascade: exact (formation + tier + venue) -> tier (formation + tier) -> formation overall
+  const exactPool = completed.filter(
+    (m) =>
+      m.opponentFormation === context.opponentFormation &&
+      normalizeStrengthTier(m.strengthDiff) === targetTier &&
+      m.isHome === context.isHome
+  );
+  const tierPool = completed.filter(
+    (m) =>
+      m.opponentFormation === context.opponentFormation &&
+      normalizeStrengthTier(m.strengthDiff) === targetTier
+  );
+  const formationPool = completed.filter(
+    (m) => m.opponentFormation === context.opponentFormation
+  );
+
+  let selectedPool = exactPool;
+  let contextScope: LearningLoopResult["contextScope"] = "exact";
+  let contextLabel = `vs ${context.opponentFormation} · ${context.isHome ? "Casa" : "Fora"}`;
+
+  if (exactPool.length < LEARNING_MIN_SAMPLE) {
+    if (tierPool.length >= LEARNING_MIN_SAMPLE) {
+      selectedPool = tierPool;
+      contextScope = "tier";
+      contextLabel = `vs ${context.opponentFormation} (Casa+Fora)`;
+    } else if (formationPool.length > 0) {
+      selectedPool = formationPool;
+      contextScope = "formation";
+      contextLabel = `vs ${context.opponentFormation} (Agregado)`;
+    } else {
+      selectedPool = [];
+      contextScope = "none";
+      contextLabel = `vs ${context.opponentFormation}`;
+    }
+  }
+
+  const statsMap = aggregateByTactic(selectedPool);
+
+  const origPrimary = recommendation.primary;
+  const origCons = recommendation.conservative;
+  const origOff = recommendation.offensive;
+
+  const primaryStats =
+    statsMap.get(`${origPrimary.formation}|${origPrimary.playStyle}`) ?? null;
+  const consStats =
+    statsMap.get(`${origCons.formation}|${origCons.playStyle}`) ?? null;
+  const offStats =
+    statsMap.get(`${origOff.formation}|${origOff.playStyle}`) ?? null;
+
+  const primaryBaselinePpg =
+    primaryStats && primaryStats.matches >= LEARNING_MIN_SAMPLE
+      ? primaryStats.ppg
+      : HEURISTIC_BASELINE_PPG;
+
+  const primaryUnderperforming =
+    primaryStats !== null &&
+    primaryStats.matches >= LEARNING_MIN_SAMPLE &&
+    primaryStats.ppg < 1.0;
+
+  const eligibleCandidates: Array<{
+    role: "conservative" | "offensive";
+    setup: TacticSetup;
+    stats: TacticLogPerformance;
+  }> = [];
+
+  for (const item of [
+    { role: "conservative" as const, setup: origCons, stats: consStats },
+    { role: "offensive" as const, setup: origOff, stats: offStats },
+  ]) {
+    if (!item.stats || item.stats.matches < LEARNING_MIN_SAMPLE) continue;
+    const sameAsPrimary =
+      item.setup.formation === origPrimary.formation &&
+      item.setup.playStyle === origPrimary.playStyle;
+    if (sameAsPrimary) continue;
+
+    const beatsByMargin =
+      item.stats.ppg >= round2(primaryBaselinePpg + AUTO_PROMOTE_PPG_MARGIN);
+    const rescuesUnderperformer =
+      primaryUnderperforming && item.stats.ppg > (primaryStats?.ppg ?? 0);
+
+    if (beatsByMargin || rescuesUnderperformer) {
+      eligibleCandidates.push({
+        role: item.role,
+        setup: item.setup,
+        stats: item.stats,
+      });
+    }
+  }
+
+  eligibleCandidates.sort((a, b) => {
+    if (b.stats.ppg !== a.stats.ppg) return b.stats.ppg - a.stats.ppg;
+    if (b.stats.matches !== a.stats.matches) {
+      return b.stats.matches - a.stats.matches;
+    }
+    return b.stats.avgGoalDiff - a.stats.avgGoalDiff;
+  });
+
+  const winner = eligibleCandidates[0] ?? null;
+
+  if (!winner) {
+    return {
+      effectiveRecommendation: recommendation,
+      promotedFrom: null,
+      originalPrimaryLabel: null,
+      contextScope,
+      sampleSizeInContext: selectedPool.length,
+      provenance: {
+        primary: buildProvenance(origPrimary, statsMap, contextLabel, false),
+        conservative: buildProvenance(origCons, statsMap, contextLabel, false),
+        offensive: buildProvenance(origOff, statsMap, contextLabel, false),
+      },
+    };
+  }
+
+  const promotedPrimary: TacticSetup = {
+    ...winner.setup,
+    label: "Recomendada",
+    rationale: `${winner.setup.rationale} [Promovido pelo teu Match Log: ${winner.stats.wins}V-${winner.stats.draws}E-${winner.stats.losses}D · ${winner.stats.ppg.toFixed(2)} PPG em ${winner.stats.matches} jogos.]`,
+  };
+
+  const demotedSetup: TacticSetup = {
+    ...origPrimary,
+    label:
+      winner.role === "conservative"
+        ? "Alternativa Conservadora"
+        : "Alternativa Ofensiva",
+  };
+
+  const nextConservative =
+    winner.role === "conservative" ? demotedSetup : origCons;
+  const nextOffensive = winner.role === "offensive" ? demotedSetup : origOff;
+
+  return {
+    effectiveRecommendation: {
+      ...recommendation,
+      primary: promotedPrimary,
+      conservative: nextConservative,
+      offensive: nextOffensive,
+    },
+    promotedFrom: winner.role,
+    originalPrimaryLabel: `${origPrimary.formation} · ${origPrimary.playStyle}`,
+    contextScope,
+    sampleSizeInContext: selectedPool.length,
+    provenance: {
+      primary: buildProvenance(promotedPrimary, statsMap, contextLabel, true),
+      conservative: buildProvenance(
+        nextConservative,
+        statsMap,
+        contextLabel,
+        false
+      ),
+      offensive: buildProvenance(nextOffensive, statsMap, contextLabel, false),
+    },
+  };
+}
+
+export interface RealEffectivenessSummary {
+  totalCompleted: number;
+  topFormations: TacticLogPerformance[];
+  criticalMatchups: Array<TacticLogPerformance & { opponentFormation: string }>;
+}
+
+export function computeRealEffectivenessSummary(
+  matches: readonly AnalyticsMatchRecord[]
+): RealEffectivenessSummary {
+  const completed = matches.filter(isCompletedWithScore);
+  const byTactic = aggregateByTactic(completed);
+
+  const topFormations = Array.from(byTactic.values())
+    .sort((a, b) => {
+      if (b.ppg !== a.ppg) return b.ppg - a.ppg;
+      if (b.matches !== a.matches) return b.matches - a.matches;
+      return b.avgGoalDiff - a.avgGoalDiff;
+    })
+    .slice(0, 4);
+
+  // Group by opponentFormation + usedFormation + usedStyle to surface critical point-losing matchups
+  const byMatchup = new Map<
+    string,
+    {
+      opponentFormation: string;
+      usedFormation: string;
+      usedStyle: string;
+      matches: (AnalyticsMatchRecord & {
+        goalsFor: number;
+        goalsAgainst: number;
+      })[];
+    }
+  >();
+
+  for (const m of completed) {
+    const key = `${m.opponentFormation}|${m.usedFormation}|${m.usedStyle}`;
+    let entry = byMatchup.get(key);
+    if (!entry) {
+      entry = {
+        opponentFormation: m.opponentFormation,
+        usedFormation: m.usedFormation,
+        usedStyle: m.usedStyle,
+        matches: [],
+      };
+      byMatchup.set(key, entry);
+    }
+    entry.matches.push(m);
+  }
+
+  const criticalMatchups: Array<
+    TacticLogPerformance & { opponentFormation: string }
+  > = [];
+
+  for (const group of byMatchup.values()) {
+    const stats = aggregateByTactic(group.matches).get(
+      `${group.usedFormation}|${group.usedStyle}`
+    );
+    if (!stats) continue;
+    if (stats.ppg < 1.2 || stats.winRate < 40) {
+      criticalMatchups.push({
+        ...stats,
+        opponentFormation: group.opponentFormation,
+      });
+    }
+  }
+
+  criticalMatchups.sort((a, b) => {
+    if (a.ppg !== b.ppg) return a.ppg - b.ppg;
+    return b.matches - a.matches;
+  });
+
+  return {
+    totalCompleted: completed.length,
+    topFormations,
+    criticalMatchups: criticalMatchups.slice(0, 4),
   };
 }
