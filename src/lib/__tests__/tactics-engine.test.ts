@@ -3,9 +3,11 @@ import {
   analyzeSectorMatchup,
   applyMetaOverridesToMatrix,
   calculateCounterTactic,
+  CONDITIONAL_MAN_MARKING_NOTE,
   DEFAULT_TACTICS_MATRIX,
   estimateSquadStrength,
   evaluateTacticCoherence,
+  FORWARD_DEFENSE_THRESHOLD_NOTE,
   getSliderDescriptor,
 } from "@/lib/tactics-engine";
 import {
@@ -654,5 +656,171 @@ describe("OSM Dynamic Counter-Tactics Engine", () => {
         }
       }
     }
+  });
+
+  it("20. Recommends 3-4-3B Pelas Alas (51/71/51) against 6-3-1A, 5-4-1B and 5-4-1A when Superior or Muito Superior, toggling Offside Trap based on DEF vs rival ATT", () => {
+    for (const oppFormation of ["6-3-1A", "5-4-1B", "5-4-1A"] as const) {
+      for (const strength of ["Superior", "Muito Superior"] as const) {
+        const resEqualDef = calculateCounterTactic({
+          opponentFormation: oppFormation,
+          opponentStyle: "Remate de Longe",
+          venue: "Casa",
+          opponentStadiumLevel: 0,
+          squadStrength: strength,
+          refereeSeverity: "Amarelo",
+          opponentTrainingCamp: false,
+          ownDefRating: 84,
+          opponentAttRating: 80,
+        });
+
+        expect(resEqualDef.primary.formation).toBe("3-4-3B");
+        expect(resEqualDef.primary.playStyle).toBe("Pelas Alas");
+        expect(resEqualDef.primary.sliders).toEqual({
+          pressing: 51,
+          style: 71,
+          tempo: 51,
+        });
+        expect(resEqualDef.primary.lineInstructions).toEqual({
+          attack: "Apenas Ataque",
+          midfield: "Manter Posição",
+          defense: "Defender Profundo",
+        });
+        expect(resEqualDef.primary.marking).toBe("Zona");
+        expect(resEqualDef.primary.offsideTrap).toBe(true);
+
+        // When own DEF < rival ATT, offside trap must turn OFF for safety
+        const resWeakerDef = calculateCounterTactic({
+          opponentFormation: oppFormation,
+          opponentStyle: "Remate de Longe",
+          venue: "Casa",
+          opponentStadiumLevel: 0,
+          squadStrength: strength,
+          refereeSeverity: "Amarelo",
+          opponentTrainingCamp: false,
+          ownDefRating: 78,
+          opponentAttRating: 85,
+        });
+        expect(resWeakerDef.primary.formation).toBe("3-4-3B");
+        expect(resWeakerDef.primary.offsideTrap).toBe(false);
+      }
+    }
+  });
+
+  it("21. Avoids recommending 4-3-3A/B as Principal Away in Equilibrado, Inferior, Muito Inferior (and Away Superior), reserving 4-3-3A/B for Home or Away Muito Superior", () => {
+    const awayRestrictedStrengths = [
+      "Superior",
+      "Equilibrado",
+      "Inferior",
+      "Muito Inferior",
+    ] as const;
+
+    for (const opponentFormation of OPPONENT_FORMATIONS) {
+      for (const squadStrength of awayRestrictedStrengths) {
+        const awayResult = calculateCounterTactic({
+          opponentFormation,
+          opponentStyle: "Pelas Alas",
+          venue: "Fora",
+          opponentStadiumLevel: 0,
+          squadStrength,
+          refereeSeverity: "Amarelo",
+          opponentTrainingCamp: false,
+        });
+
+        expect(awayResult.primary.formation).not.toBe("4-3-3A");
+        expect(awayResult.primary.formation).not.toBe("4-3-3B");
+      }
+    }
+
+    // Home Superior vs 4-3-3A still uses 4-3-3B
+    const homeResult = calculateCounterTactic({
+      opponentFormation: "4-3-3A",
+      opponentStyle: "Pelas Alas",
+      venue: "Casa",
+      opponentStadiumLevel: 0,
+      squadStrength: "Superior",
+      refereeSeverity: "Amarelo",
+      opponentTrainingCamp: false,
+    });
+    expect(homeResult.primary.formation).toBe("4-3-3B");
+
+    // Away Muito Superior vs 4-3-3A is allowed to use 4-3-3B
+    const awayDominant = calculateCounterTactic({
+      opponentFormation: "4-3-3A",
+      opponentStyle: "Pelas Alas",
+      venue: "Fora",
+      opponentStadiumLevel: 0,
+      squadStrength: "Muito Superior",
+      refereeSeverity: "Azul",
+      opponentTrainingCamp: false,
+    });
+    expect(awayDominant.primary.formation).toBe("4-3-3B");
+  });
+
+  it("22. Emits contextual sector notes for Forward DEF > 20 rule and conditional Man-Marking tip when DEF > rival ATT", () => {
+    // Low block (4-5-1, Apoiar Meio-Campo) with own DEF > rival ATT -> BOTH notes appear
+    const lowBlockDefAdv = calculateCounterTactic({
+      opponentFormation: "4-3-3A",
+      opponentStyle: "Pelas Alas",
+      venue: "Fora",
+      opponentStadiumLevel: 1,
+      squadStrength: "Inferior",
+      refereeSeverity: "Amarelo",
+      opponentTrainingCamp: false,
+      ownDefRating: 85,
+      opponentAttRating: 78,
+    });
+
+    expect(lowBlockDefAdv.primary.lineInstructions.attack).toBe(
+      "Apoiar Meio-Campo"
+    );
+    expect(lowBlockDefAdv.primary.marking).toBe("Zona");
+    expect(lowBlockDefAdv.primary.contextualNotes).toContain(
+      FORWARD_DEFENSE_THRESHOLD_NOTE
+    );
+    expect(lowBlockDefAdv.primary.contextualNotes).toContain(
+      CONDITIONAL_MAN_MARKING_NOTE
+    );
+    expect(lowBlockDefAdv.contextualNotes).toEqual(
+      lowBlockDefAdv.primary.contextualNotes
+    );
+
+    // Same low block when own DEF <= rival ATT -> DEF > 20 note stays, Man-Marking tip disappears
+    const lowBlockDefDisadv = calculateCounterTactic({
+      opponentFormation: "4-3-3A",
+      opponentStyle: "Pelas Alas",
+      venue: "Fora",
+      opponentStadiumLevel: 1,
+      squadStrength: "Inferior",
+      refereeSeverity: "Amarelo",
+      opponentTrainingCamp: false,
+      ownDefRating: 76,
+      opponentAttRating: 88,
+    });
+    expect(lowBlockDefDisadv.primary.contextualNotes).toContain(
+      FORWARD_DEFENSE_THRESHOLD_NOTE
+    );
+    expect(lowBlockDefDisadv.primary.contextualNotes).not.toContain(
+      CONDITIONAL_MAN_MARKING_NOTE
+    );
+
+    // Attacking Home 4-3-3B (Apenas Ataque) -> neither note appears
+    const homeAttacking = calculateCounterTactic({
+      opponentFormation: "4-3-3A",
+      opponentStyle: "Pelas Alas",
+      venue: "Casa",
+      opponentStadiumLevel: 0,
+      squadStrength: "Superior",
+      refereeSeverity: "Azul",
+      opponentTrainingCamp: false,
+      ownDefRating: 85,
+      opponentAttRating: 75,
+    });
+    expect(homeAttacking.primary.lineInstructions.attack).toBe("Apenas Ataque");
+    expect(homeAttacking.primary.contextualNotes).not.toContain(
+      FORWARD_DEFENSE_THRESHOLD_NOTE
+    );
+    expect(homeAttacking.primary.contextualNotes).not.toContain(
+      CONDITIONAL_MAN_MARKING_NOTE
+    );
   });
 });

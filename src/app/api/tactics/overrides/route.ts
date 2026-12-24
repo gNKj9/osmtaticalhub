@@ -79,3 +79,16 @@ export async function POST(request: Request) {
     );
   }
 }
+
+export async function DELETE() {
+  try {
+    const deleted = await prisma.tacticMetaOverride.deleteMany({});
+    return NextResponse.json({ deletedCount: deleted.count }, { status: 200 });
+  } catch (error) {
+    console.error("DELETE /api/tactics/overrides error:", error);
+    return NextResponse.json(
+      { error: "Erro ao limpar os overrides de meta." },
+      { status: 500 }
+    );
+  }
+}

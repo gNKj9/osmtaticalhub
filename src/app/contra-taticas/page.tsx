@@ -115,6 +115,7 @@ export default function ContraTaticasPage() {
   const [matchesLoading, setMatchesLoading] = useState(true);
   const [overrides, setOverrides] = useState<TacticMetaOverrideDTO[]>([]);
   const [metaPackModalOpen, setMetaPackModalOpen] = useState(false);
+  const [openNogueiraDirectly, setOpenNogueiraDirectly] = useState(false);
   const [matchDraft, setMatchDraft] = useState<MatchDraft | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
@@ -289,9 +290,29 @@ export default function ContraTaticasPage() {
     [overrides]
   );
 
+  const resolvedOwnDefRating = useMemo(() => {
+    if (activeSlot?.defRating != null) return activeSlot.defRating;
+    const parsed = Number(ownRatingInput.trim());
+    return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : null;
+  }, [activeSlot, ownRatingInput]);
+
+  const resolvedOppAttRating = useMemo(() => {
+    const parsed = Number(oppAttInput.trim());
+    return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : null;
+  }, [oppAttInput]);
+
+  const effectiveCalcInput = useMemo<TacticalInput>(
+    () => ({
+      ...activeInput,
+      ownDefRating: resolvedOwnDefRating,
+      opponentAttRating: resolvedOppAttRating,
+    }),
+    [activeInput, resolvedOwnDefRating, resolvedOppAttRating]
+  );
+
   const baseRecommendation = useMemo<TacticalRecommendation>(
-    () => calculateCounterTactic(activeInput, mergedMatrix),
-    [activeInput, mergedMatrix]
+    () => calculateCounterTactic(effectiveCalcInput, mergedMatrix),
+    [effectiveCalcInput, mergedMatrix]
   );
 
   const learningLoop = useMemo(
@@ -464,8 +485,23 @@ export default function ContraTaticasPage() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              data-testid="quick-nogueira-pack-button"
+              onClick={() => {
+                setOpenNogueiraDirectly(true);
+                setMetaPackModalOpen(true);
+              }}
+              className="osm-pill-amber inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase"
+            >
+              <Trophy className="h-3.5 w-3.5" />
+              <span>Pack Nogueira</span>
+            </button>
+            <button
+              type="button"
               data-testid="open-meta-pack-button"
-              onClick={() => setMetaPackModalOpen(true)}
+              onClick={() => {
+                setOpenNogueiraDirectly(false);
+                setMetaPackModalOpen(true);
+              }}
               className="osm-pill-cyan inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase"
             >
               <Package className="h-3.5 w-3.5" />
@@ -1315,10 +1351,15 @@ export default function ContraTaticasPage() {
 
       {/* Persistent Meta Packs (Import/Export JSON) Modal */}
       <MetaPackModal
+        key={`meta-pack-${metaPackModalOpen}-${openNogueiraDirectly}`}
         open={metaPackModalOpen}
+        initialShowNogueiraPreview={openNogueiraDirectly}
         overrides={overrides}
         currentRecommendation={recommendation}
-        onClose={() => setMetaPackModalOpen(false)}
+        onClose={() => {
+          setMetaPackModalOpen(false);
+          setOpenNogueiraDirectly(false);
+        }}
         onChanged={refreshOverrides}
       />
     </div>

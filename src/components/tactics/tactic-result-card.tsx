@@ -5,6 +5,7 @@ import {
   Award,
   CalendarPlus,
   Flame,
+  Info,
   Shield,
   ShieldAlert,
   ShieldCheck,
@@ -316,6 +317,23 @@ function AlternativeCard({
         <p className="text-xs leading-relaxed text-sky-100/80">
           {setup.rationale}
         </p>
+
+        {setup.contextualNotes.length > 0 && (
+          <div
+            data-testid={`contextual-notes-${variant}`}
+            className="space-y-1.5"
+          >
+            {setup.contextualNotes.map((note) => (
+              <div
+                key={note}
+                className="flex items-start gap-2 rounded-lg border border-[#20B0FA]/40 bg-[#051B2D]/85 px-2.5 py-2 text-[11px] leading-snug text-sky-100"
+              >
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#38C4FF]" />
+                <span>{note}</span>
+              </div>
+            ))}
+          </div>
+        )}
 
         {onLogMatch && (
           <button
@@ -655,6 +673,24 @@ export function TacticResultCard({
               </strong>
               {primary.rationale}
             </div>
+
+            {/* Fine Sector Contextual Notes */}
+            {primary.contextualNotes.length > 0 && (
+              <div
+                data-testid="contextual-notes-primary"
+                className="space-y-1.5"
+              >
+                {primary.contextualNotes.map((note) => (
+                  <div
+                    key={note}
+                    className="flex items-start gap-2 rounded-xl border border-[#20B0FA]/45 bg-[#051B2D]/90 px-3 py-2 text-xs leading-relaxed text-sky-100"
+                  >
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#38C4FF]" />
+                    <span>{note}</span>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {onLogMatch && (
               <button

@@ -1,10 +1,15 @@
 "use client";
 
 import { useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Download,
   Package,
+  RotateCcw,
+  Sparkles,
   Trash2,
   Upload,
   X,
@@ -14,10 +19,16 @@ import {
   parseMetaPackJson,
   type TacticMetaOverrideDTO,
 } from "@/lib/meta-pack-schema";
+import {
+  PACK_COMPETITIVO_NOGUEIRA,
+  PACK_COMPETITIVO_NOGUEIRA_FILENAME,
+  PACK_COMPETITIVO_NOGUEIRA_NAME,
+} from "@/lib/packs/competitivo-nogueira";
 import type { TacticalRecommendation } from "@/lib/tactics-types";
 
 interface MetaPackModalProps {
   open: boolean;
+  initialShowNogueiraPreview?: boolean;
   overrides: TacticMetaOverrideDTO[];
   currentRecommendation: TacticalRecommendation;
   onClose: () => void;
@@ -32,6 +43,7 @@ const TIER_LABEL: Record<string, string> = {
 
 export function MetaPackModal({
   open,
+  initialShowNogueiraPreview = false,
   overrides,
   currentRecommendation,
   onClose,
@@ -39,6 +51,11 @@ export function MetaPackModal({
 }: MetaPackModalProps) {
   const [jsonText, setJsonText] = useState("");
   const [importing, setImporting] = useState(false);
+  const [applyingNogueira, setApplyingNogueira] = useState(false);
+  const [clearingAll, setClearingAll] = useState(false);
+  const [showNogueiraPreview, setShowNogueiraPreview] = useState(
+    initialShowNogueiraPreview
+  );
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -162,6 +179,75 @@ export function MetaPackModal({
     }
   }
 
+  function handleDownloadNogueiraPack() {
+    const blob = new Blob([JSON.stringify(PACK_COMPETITIVO_NOGUEIRA, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = PACK_COMPETITIVO_NOGUEIRA_FILENAME;
+    a.click();
+    URL.revokeObjectURL(url);
+    setNotice(
+      `Download concluído: ${PACK_COMPETITIVO_NOGUEIRA_NAME} (${PACK_COMPETITIVO_NOGUEIRA.overrides.length} regras · 100/100 Coerência).`
+    );
+  }
+
+  async function handleApplyNogueiraPack() {
+    setError(null);
+    setNotice(null);
+    try {
+      setApplyingNogueira(true);
+      const res = await fetch("/api/tactics/overrides/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pack: PACK_COMPETITIVO_NOGUEIRA }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        importedCount?: number;
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(
+          body.error ?? `Erro ao carregar ${PACK_COMPETITIVO_NOGUEIRA_NAME}.`
+        );
+      }
+      await onChanged();
+      setNotice(
+        `${PACK_COMPETITIVO_NOGUEIRA_NAME} carregado (${body.importedCount ?? PACK_COMPETITIVO_NOGUEIRA.overrides.length} matchups · Coerência 100/100).`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Erro ao carregar Pack Competitivo Nogueira."
+      );
+    } finally {
+      setApplyingNogueira(false);
+    }
+  }
+
+  async function handleClearAllOverrides() {
+    setError(null);
+    setNotice(null);
+    try {
+      setClearingAll(true);
+      const res = await fetch("/api/tactics/overrides", { method: "DELETE" });
+      if (!res.ok) {
+        throw new Error("Erro ao limpar overrides.");
+      }
+      await onChanged();
+      setNotice(
+        "Todos os overrides foram removidos — motor revertido para o Meta padrão."
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao limpar overrides.");
+    } finally {
+      setClearingAll(false);
+    }
+  }
+
   async function handleDelete(id: string) {
     setError(null);
     setNotice(null);
@@ -182,7 +268,7 @@ export function MetaPackModal({
     }
   }
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
@@ -233,21 +319,140 @@ export function MetaPackModal({
             </div>
           )}
 
+          {/* Featured Official Preset: Pack Competitivo Nogueira (2025/26) */}
+          <div
+            data-testid="nogueira-pack-panel"
+            className="rounded-xl border border-[#F5B82E]/50 bg-gradient-to-br from-[#0E3F5E]/85 to-[#062338]/95 p-3.5"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2.5">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Sparkles className="h-4 w-4 shrink-0 text-[#F5B82E]" />
+                  <span className="font-display text-sm font-extrabold tracking-wider text-[#F5B82E] uppercase">
+                    {PACK_COMPETITIVO_NOGUEIRA_NAME}
+                  </span>
+                  <span className="rounded-md border border-[#4CC827]/55 bg-[#4CC827]/15 px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-[#9CF881]">
+                    {PACK_COMPETITIVO_NOGUEIRA.overrides.length} regras · 100/100
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] leading-relaxed text-sky-100/80">
+                  Matchups competitivos higienizados (antídoto 3-4-3B contra
+                  6-3-1A/5-4-1B, blocos 5-2-3A/5-3-2/4-2-3-1 fora e 4-3-3A em
+                  casa). Desarme mantém o rigor dinâmico do árbitro.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="load-nogueira-pack-button"
+                  onClick={() => setShowNogueiraPreview((v) => !v)}
+                  className="osm-pill-amber inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Carregar Pack Competitivo Nogueira</span>
+                  {showNogueiraPreview ? (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  data-testid="download-nogueira-pack-button"
+                  onClick={handleDownloadNogueiraPack}
+                  className="rounded-lg border border-[#3589B8]/55 bg-[#051B2D]/90 px-2.5 py-1.5 font-display text-xs font-bold tracking-wider text-sky-100 uppercase hover:border-[#20B0FA]/80 hover:text-white inline-flex items-center gap-1"
+                >
+                  <Download className="h-3.5 w-3.5 text-[#38C4FF]" />
+                  <span>JSON</span>
+                </button>
+              </div>
+            </div>
+
+            {showNogueiraPreview && (
+              <div
+                data-testid="nogueira-pack-preview"
+                className="mt-3 space-y-2.5 border-t border-[#3589B8]/35 pt-3"
+              >
+                <div className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
+                  {PACK_COMPETITIVO_NOGUEIRA.overrides.map((ov) => (
+                    <div
+                      key={`${ov.rivalFormation}-${ov.strengthTier}`}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#3589B8]/30 bg-[#051B2D]/85 px-2.5 py-1.5 text-[11px]"
+                    >
+                      <span className="font-display font-extrabold text-white uppercase">
+                        vs {ov.rivalFormation}{" "}
+                        <span className="text-[#38C4FF]">
+                          ({TIER_LABEL[ov.strengthTier] ?? ov.strengthTier})
+                        </span>{" "}
+                        →{" "}
+                        <span className="text-[#F5B82E]">
+                          {ov.formation} · {ov.playStyle}
+                        </span>
+                      </span>
+                      <span className="font-mono-tabular text-[10px] text-sky-200/80">
+                        {ov.sliderPressing}/{ov.sliderStyle}/{ov.sliderTempo} ·{" "}
+                        {ov.marking} · FdJ: {ov.offsideTrap ? "Sim" : "Não"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowNogueiraPreview(false)}
+                    className="rounded-lg border border-[#3589B8]/40 bg-[#051B2D]/80 px-3 py-1.5 font-display text-xs font-bold tracking-wider text-sky-200 uppercase hover:bg-white/10"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={applyingNogueira}
+                    data-testid="confirm-apply-nogueira-pack"
+                    onClick={() => void handleApplyNogueiraPack()}
+                    className="osm-pill-amber rounded-lg px-3.5 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase disabled:opacity-50"
+                  >
+                    {applyingNogueira
+                      ? "A aplicar..."
+                      : `Aplicar ${PACK_COMPETITIVO_NOGUEIRA.overrides.length} Regras`}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Active Overrides List + Export Button */}
           <div className="osm-card-inset space-y-3 rounded-xl p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-display text-xs font-extrabold tracking-wider text-[#F5B82E] uppercase">
                 Overrides Ativos na BD ({overrides.length})
               </span>
-              <button
-                type="button"
-                data-testid="export-meta-pack-button"
-                onClick={handleExport}
-                className="osm-pill-cyan inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Exportar Meta Pack (.json)</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {overrides.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={clearingAll}
+                    data-testid="clear-all-overrides-button"
+                    onClick={() => void handleClearAllOverrides()}
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-400/50 bg-rose-950/45 px-2.5 py-1.5 font-display text-xs font-bold tracking-wider text-rose-100 uppercase hover:bg-rose-900/55 disabled:opacity-45"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>
+                      {clearingAll ? "A limpar..." : "Reverter p/ Padrão"}
+                    </span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  data-testid="export-meta-pack-button"
+                  onClick={handleExport}
+                  className="osm-pill-cyan inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Exportar Meta Pack (.json)</span>
+                </button>
+              </div>
             </div>
 
             {overrides.length === 0 ? (
@@ -366,4 +571,10 @@ export function MetaPackModal({
       </div>
     </div>
   );
+
+  if (typeof document === "undefined") {
+    return modalContent;
+  }
+
+  return createPortal(modalContent, document.body);
 }

@@ -5,13 +5,17 @@ export const OPPONENT_FORMATIONS = [
   "4-4-2B",
   "4-5-1",
   "4-2-3-1",
+  "5-4-1A",
+  "5-4-1B",
   "5-3-1-1",
   "5-2-3A",
+  "5-2-3B",
   "5-3-2",
   "3-4-3A",
   "3-4-3B",
   "3-3-2-2",
   "6-3-1",
+  "6-3-1A",
 ] as const;
 
 export type Formation = (typeof OPPONENT_FORMATIONS)[number];
@@ -96,6 +100,8 @@ export interface TacticalInput {
   squadStrength: SquadStrength;
   refereeSeverity: RefereeSeverity;
   opponentTrainingCamp: boolean;
+  ownDefRating?: number | null;
+  opponentAttRating?: number | null;
 }
 
 export interface TacticSetup {
@@ -108,6 +114,7 @@ export interface TacticSetup {
   sliders: TacticalSliders;
   aggression: AggressionLevel;
   rationale: string;
+  contextualNotes: string[];
 }
 
 export interface AppliedModifiers {
@@ -126,6 +133,7 @@ export interface TacticalRecommendation {
   conservative: TacticSetup;
   offensive: TacticSetup;
   alerts: string[];
+  contextualNotes: string[];
   appliedModifiers: AppliedModifiers;
 }
 

@@ -66,6 +66,63 @@ function clampSlidersToStyleBand(
   return next;
 }
 
+export const FORWARD_DEFENSE_THRESHOLD_NOTE =
+  "Apenas usar 'Apoiar Meio-Campo' se o(s) avançado(s) tiverem > 20 de Defesa; caso contrário, manter em 'Atacar Apenas'.";
+
+export const CONDITIONAL_MAN_MARKING_NOTE =
+  "DEF superior ao ATA rival: podes testar Marcação Homem-a-Homem (sempre com Fora-de-Jogo: Não).";
+
+const FIVE_OR_SIX_BACK_ANTIDOTE_TARGETS = new Set<Formation>([
+  "6-3-1A",
+  "5-4-1B",
+  "5-4-1A",
+]);
+
+function is433Formation(formation: Formation): boolean {
+  return formation === "4-3-3A" || formation === "4-3-3B";
+}
+
+function buildContextualNotes(
+  setup: {
+    formation: Formation;
+    playStyle: PlayStyle;
+    lineInstructions: LineInstructions;
+    marking: MarkingType;
+    sliders: TacticalSliders;
+  },
+  input: TacticalInput
+): string[] {
+  const notes: string[] = [];
+
+  // 1. Regra DEF > 20 para Avançados
+  if (setup.lineInstructions.attack === "Apoiar Meio-Campo") {
+    notes.push(FORWARD_DEFENSE_THRESHOLD_NOTE);
+  }
+
+  // 2. Marcação Homem-a-Homem condicional em blocos baixos (4/5 defesas) quando DEF > ATA rival
+  const isFourOrFiveBack = /^[45]-/.test(setup.formation);
+  const isLowBlock =
+    setup.playStyle === "Contra-ataque" ||
+    setup.playStyle === "Remate de Longe" ||
+    setup.sliders.style <= 48 ||
+    setup.lineInstructions.midfield === "Proteger a Defesa";
+  const hasOwnDefAdvantage =
+    isValidRating(input.ownDefRating) &&
+    isValidRating(input.opponentAttRating) &&
+    input.ownDefRating > input.opponentAttRating;
+
+  if (
+    isFourOrFiveBack &&
+    isLowBlock &&
+    setup.marking === "Zona" &&
+    hasOwnDefAdvantage
+  ) {
+    notes.push(CONDITIONAL_MAN_MARKING_NOTE);
+  }
+
+  return notes;
+}
+
 function sanitizePresetForCoherence(
   setup: {
     formation: Formation;
@@ -110,11 +167,17 @@ function sanitizePresetForCoherence(
       ? false
       : setup.offsideTrap;
 
-  // Rule 5 guard: never push midfield forward when underdog (Inferior / Muito Inferior)
+  // Rule 5 guard: never push midfield forward when underdog (Inferior / Muito Inferior) or heavy ATT vs DEF gap
+  const hasHeavyAttGap =
+    isValidRating(input.opponentAttRating) &&
+    isValidRating(input.ownDefRating) &&
+    input.opponentAttRating >= input.ownDefRating + 8;
+
   const lineInstructions: LineInstructions = { ...setup.lineInstructions };
   if (
     (input.squadStrength === "Inferior" ||
-      input.squadStrength === "Muito Inferior") &&
+      input.squadStrength === "Muito Inferior" ||
+      hasHeavyAttGap) &&
     lineInstructions.midfield === "Avançar"
   ) {
     lineInstructions.midfield = "Manter Posição";
@@ -133,7 +196,7 @@ function shouldUseUnderdogProfile(input: TacticalInput): boolean {
 
   if (input.squadStrength === "Equilibrado") {
     if (input.opponentTrainingCamp) return true;
-    if (input.venue === "Fora" && input.opponentStadiumLevel >= 2) return true;
+    if (input.venue === "Fora") return true;
   }
 
   if (
@@ -256,28 +319,59 @@ export function calculateCounterTactic(
     : { pressing: 0, style: 0, tempo: 0 };
 
   const refereeRule = config.refereeAggression[input.refereeSeverity];
-  const profileUsed = shouldUseUnderdogProfile(input) ? "underdog" : "favorable";
-  const baseTemplate = formationRule[profileUsed];
+  let profileUsed: "favorable" | "underdog" = shouldUseUnderdogProfile(input)
+    ? "underdog"
+    : "favorable";
+  let baseTemplate = formationRule[profileUsed];
+  let away433GuardTriggered = false;
+
+  // Away 4-3-3 A/B risk guard: reserve 4-3-3 A/B as Principal for Home matches
+  // (or Away ONLY when Muito Superior). Otherwise fall back to safer underdog block.
+  if (
+    input.venue === "Fora" &&
+    input.squadStrength !== "Muito Superior" &&
+    is433Formation(baseTemplate.formation) &&
+    !is433Formation(formationRule.underdog.formation)
+  ) {
+    profileUsed = "underdog";
+    baseTemplate = formationRule.underdog;
+    away433GuardTriggered = true;
+  }
 
   const { min, max } = config.sliderBounds;
 
-  const rawPrimarySliders = addSliders(
-    baseTemplate.baseSliders,
-    strengthMod,
-    venueMod,
-    stadiumMod,
-    styleMod.sliderDelta,
-    campMod
-  );
+  const isLowBlockAntidoteTarget =
+    FIVE_OR_SIX_BACK_ANTIDOTE_TARGETS.has(input.opponentFormation) &&
+    profileUsed === "favorable" &&
+    (input.squadStrength === "Superior" ||
+      input.squadStrength === "Muito Superior");
+
+  const rawPrimarySliders = isLowBlockAntidoteTarget
+    ? baseTemplate.baseSliders
+    : addSliders(
+        baseTemplate.baseSliders,
+        strengthMod,
+        venueMod,
+        stadiumMod,
+        styleMod.sliderDelta,
+        campMod
+      );
   const basePrimarySliders = clampSliders(rawPrimarySliders, min, max);
 
   const primaryMarking = styleMod.preferredMarking ?? baseTemplate.marking;
+  const ownDefMeetsOppAtt =
+    !isValidRating(input.ownDefRating) ||
+    !isValidRating(input.opponentAttRating) ||
+    input.ownDefRating >= input.opponentAttRating;
+
   const rawPrimaryOffsideTrap =
     styleMod.forceDisableOffsideTrap ||
     (input.opponentTrainingCamp &&
       !(input.squadStrength === "Muito Superior" && input.venue === "Casa"))
       ? false
-      : baseTemplate.offsideTrap;
+      : isLowBlockAntidoteTarget
+        ? ownDefMeetsOppAtt
+        : baseTemplate.offsideTrap;
 
   const rawPrimaryLines = adjustLineInstructionsForContext(
     baseTemplate.lineInstructions,
@@ -302,6 +396,17 @@ export function calculateCounterTactic(
 
   const contextSummary = buildContextSummary(input);
 
+  const primaryContextualNotes = buildContextualNotes(
+    {
+      formation: baseTemplate.formation,
+      playStyle: baseTemplate.playStyle,
+      lineInstructions: sanitizedPrimary.lineInstructions,
+      marking: primaryMarking,
+      sliders: primarySliders,
+    },
+    input
+  );
+
   const primary: TacticSetup = {
     label: "Recomendada",
     formation: baseTemplate.formation,
@@ -312,6 +417,7 @@ export function calculateCounterTactic(
     sliders: primarySliders,
     aggression: refereeRule.primary,
     rationale: `${baseTemplate.rationale} Sliders ajustados para ${contextSummary}. ${styleMod.note}`,
+    contextualNotes: primaryContextualNotes,
   };
 
   // Conservative alternative: guaranteed <= primary on pressing & style
@@ -354,6 +460,17 @@ export function calculateCounterTactic(
     max
   );
 
+  const conservativeContextualNotes = buildContextualNotes(
+    {
+      formation: formationRule.conservative.formation,
+      playStyle: formationRule.conservative.playStyle,
+      lineInstructions: sanitizedConservative.lineInstructions,
+      marking: conservativeMarking,
+      sliders: sanitizedConservative.sliders,
+    },
+    input
+  );
+
   const conservative: TacticSetup = {
     label: "Alternativa Conservadora",
     formation: formationRule.conservative.formation,
@@ -364,6 +481,7 @@ export function calculateCounterTactic(
     sliders: sanitizedConservative.sliders,
     aggression: refereeRule.conservative,
     rationale: `${formationRule.conservative.rationale} Ideal se quiseres minimizar risco defensivo e gerir vantagem ou empatar fora.`,
+    contextualNotes: conservativeContextualNotes,
   };
 
   // Offensive alternative: guaranteed >= primary on pressing & style
@@ -405,6 +523,17 @@ export function calculateCounterTactic(
     max
   );
 
+  const offensiveContextualNotes = buildContextualNotes(
+    {
+      formation: formationRule.offensive.formation,
+      playStyle: formationRule.offensive.playStyle,
+      lineInstructions: sanitizedOffensive.lineInstructions,
+      marking: formationRule.offensive.marking,
+      sliders: sanitizedOffensive.sliders,
+    },
+    input
+  );
+
   const offensive: TacticSetup = {
     label: "Alternativa Ofensiva",
     formation: formationRule.offensive.formation,
@@ -415,9 +544,15 @@ export function calculateCounterTactic(
     sliders: sanitizedOffensive.sliders,
     aggression: refereeRule.offensive,
     rationale: `${formationRule.offensive.rationale} Opção para procurar a vitória obrigatória ou anular desvantagem pontual.`,
+    contextualNotes: offensiveContextualNotes,
   };
 
   const alerts: string[] = [];
+  if (away433GuardTriggered) {
+    alerts.push(
+      `Jogo fora sem superioridade esmagadora: 4-3-3 A/B evitado fora de casa — priorizado ${primary.formation} (${primary.playStyle}) para máxima consistência.`
+    );
+  }
   if (input.opponentTrainingCamp) {
     alerts.push(
       "Estágio adversário detetado (+25% bónus rival): sliders reduzidos para conter o ímpeto inicial e fora de jogo desativado. Considera responder com Estágio se o jogo for decisivo."
@@ -466,6 +601,7 @@ export function calculateCounterTactic(
     conservative,
     offensive,
     alerts,
+    contextualNotes: primaryContextualNotes,
     appliedModifiers,
   };
 }

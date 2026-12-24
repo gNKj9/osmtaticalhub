@@ -4,6 +4,13 @@ import {
   parseMetaPackJson,
   type TacticMetaOverrideDTO,
 } from "@/lib/meta-pack-schema";
+import { PACK_COMPETITIVO_NOGUEIRA } from "@/lib/packs/competitivo-nogueira";
+import {
+  applyMetaOverridesToMatrix,
+  calculateCounterTactic,
+  DEFAULT_TACTICS_MATRIX,
+  evaluateTacticCoherence,
+} from "@/lib/tactics-engine";
 
 describe("OSM Meta Pack JSON Schema (Zod Validation)", () => {
   it("1. Validates a well-formed Meta Pack JSON cleanly", () => {
@@ -127,5 +134,81 @@ describe("OSM Meta Pack JSON Schema (Zod Validation)", () => {
     if (reparsed.ok) {
       expect(reparsed.data.overrides[0]?.rivalFormation).toBe("4-4-2B");
     }
+  });
+
+  it("4. Validates Pack Competitivo Nogueira (2025/26) against Zod schema with unique keys and 100/100 Coherence on EVERY entry", () => {
+    const parsed = parseMetaPackJson(PACK_COMPETITIVO_NOGUEIRA);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    const seenKeys = new Set<string>();
+    for (const ov of parsed.data.overrides) {
+      const key = `${ov.rivalFormation}:${ov.strengthTier}`;
+      expect(seenKeys.has(key)).toBe(false);
+      seenKeys.add(key);
+
+      // Every entry must score 100/100 ÓTIMO in evaluateTacticCoherence
+      const coherence = evaluateTacticCoherence({
+        formation: ov.formation,
+        playStyle: ov.playStyle,
+        marking: ov.marking,
+        offsideTrap: ov.offsideTrap,
+        sliders: {
+          pressing: ov.sliderPressing,
+          style: ov.sliderStyle,
+          tempo: ov.sliderTempo,
+        },
+        aggression: "Normal",
+        lineInstructions: {
+          attack: ov.attackLine,
+          midfield: ov.midfieldLine,
+          defense: ov.defenseLine,
+        },
+        refereeSeverity: "Amarelo",
+        squadStrength:
+          ov.strengthTier === "underdog" ? "Inferior" : "Superior",
+      });
+
+      expect(coherence.score).toBe(100);
+      expect(coherence.grade).toBe("OTIMO");
+      expect(coherence.issues).toHaveLength(0);
+    }
+
+    // Also verify applying the pack to the matrix produces 100/100 recommendations
+    const merged = applyMetaOverridesToMatrix(
+      DEFAULT_TACTICS_MATRIX,
+      parsed.data.overrides
+    );
+    const vs451Away = calculateCounterTactic(
+      {
+        opponentFormation: "4-5-1",
+        opponentStyle: "Remate de Longe",
+        venue: "Fora",
+        opponentStadiumLevel: 1,
+        squadStrength: "Equilibrado",
+        refereeSeverity: "Amarelo",
+        opponentTrainingCamp: false,
+      },
+      merged
+    );
+    expect(vs451Away.primary.formation).toBe("5-2-3A");
+    expect(vs451Away.primary.playStyle).toBe("Contra-ataque");
+    expect(vs451Away.primary.offsideTrap).toBe(false);
+
+    const vs631A = calculateCounterTactic(
+      {
+        opponentFormation: "6-3-1A",
+        opponentStyle: "Remate de Longe",
+        venue: "Casa",
+        opponentStadiumLevel: 0,
+        squadStrength: "Superior",
+        refereeSeverity: "Azul",
+        opponentTrainingCamp: false,
+      },
+      merged
+    );
+    expect(vs631A.primary.formation).toBe("3-4-3B");
+    expect(vs631A.primary.playStyle).toBe("Pelas Alas");
+    expect(vs631A.primary.sliders).toEqual({ pressing: 51, style: 71, tempo: 51 });
   });
 });

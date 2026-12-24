@@ -166,6 +166,7 @@ export function TacticCoherenceSandbox({
       },
       sliders: { pressing, style, tempo },
       rationale: `Tática personalizada no Simulador (Coerência ${coherence.score}/100 · ${coherence.grade}).`,
+      contextualNotes: [],
     };
     onLogManual(customSetup, "manual");
   }
