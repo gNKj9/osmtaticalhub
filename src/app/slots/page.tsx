@@ -18,6 +18,7 @@ import {
   ImportSnapshotModal,
   type SnapshotImportSummary,
 } from "@/components/slots/import-snapshot-modal";
+import { MatchReadinessChecklist } from "@/components/tactics/match-readiness-checklist";
 import {
   ClubShield,
   TrainingConeIcon,
@@ -379,6 +380,23 @@ export default function SlotsPage() {
             />
           </div>
         </div>
+
+        {/* Pre-Match Readiness Checklist for Next PENDING Match */}
+        {nextPendingMatch && (
+          <div className="mt-5">
+            <MatchReadinessChecklist
+              match={nextPendingMatch}
+              simulationTime={activeSlot?.simulationTime}
+              now={now}
+              compact
+              onUpdated={(updated) => {
+                setMatches((prev) =>
+                  prev.map((m) => (m.id === updated.id ? updated : m))
+                );
+              }}
+            />
+          </div>
+        )}
 
         {/* 3 OSM-Style Bottom Status Cards inside Hero */}
         <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-3">

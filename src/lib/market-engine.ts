@@ -1,4 +1,5 @@
 import defaultMarketRulesJson from "@/data/market-rules.json";
+import type { ScoutCriteria, ScoutPositionCode } from "@/lib/scout-helper";
 
 export type LiquiditySpeed = "Rápida" | "Moderada" | "Lenta";
 
@@ -279,5 +280,221 @@ export function computeFlippingAnalytics(
     avgProfitPerSale: soldCount > 0 ? round2(totalProfit / soldCount) : 0,
     avgRoi: roiCount > 0 ? round1(roiSum / roiCount) : 0,
     totalInvestedSold: round2(totalInvestedSold),
+  };
+}
+
+export interface ListingPricingEvaluation {
+  isSlowPrice: boolean;
+  currentMultiplier: number;
+  suggestedPrice: number;
+  suggestedMultiplier: number;
+  liquidity: LiquiditySpeed;
+  savingsNote: string | null;
+}
+
+export function evaluateListingPricing(
+  trade: {
+    baseValue: number;
+    buyPrice: number;
+    listPrice: number;
+    age: number;
+  },
+  options: {
+    isTransferMadness?: boolean;
+    rules?: MarketRulesConfig;
+  } = {}
+): ListingPricingEvaluation {
+  const rules = options.rules ?? DEFAULT_MARKET_RULES;
+  const isTransferMadness = Boolean(options.isTransferMadness);
+  const safeBase = Math.max(0.1, trade.baseValue);
+
+  const sweetSpot = calculateFlipSweetSpot(
+    {
+      baseValue: safeBase,
+      buyPrice: trade.buyPrice,
+      age: trade.age,
+      isTransferMadness,
+    },
+    rules
+  );
+
+  const currentMultiplier = round2(trade.listPrice / safeBase);
+  const suggestedPrice = round1(sweetSpot.optimalPrice);
+  const suggestedMultiplier = round2(suggestedPrice / safeBase);
+
+  // Flag overpriced slow listings on > 12M€ assets outside Transfer Madness
+  const isSlowPrice =
+    !isTransferMadness &&
+    safeBase >= 12 &&
+    trade.listPrice > sweetSpot.optimalPrice * 1.1;
+
+  const savingsNote = isSlowPrice
+    ? `Listado a ${currentMultiplier.toFixed(2)}× (acima de 12M€ fora de Transfer Madness). Baixar para ${suggestedPrice.toFixed(1)}M€ (${suggestedMultiplier.toFixed(2)}×) acelera a rotação do slot.`
+    : null;
+
+  return {
+    isSlowPrice,
+    currentMultiplier,
+    suggestedPrice,
+    suggestedMultiplier,
+    liquidity: sweetSpot.liquidity,
+    savingsNote,
+  };
+}
+
+export interface SectorDeficitEntry {
+  sector: ScoutPositionCode;
+  label: string;
+  rating: number;
+  deficitVsBest: number;
+}
+
+export interface ReinvestmentPlan {
+  currentFunds: number;
+  listedGrossProceeds: number;
+  fastSaleProceeds: number;
+  projectedBudget: number;
+  fastProjectedBudget: number;
+  sectorRatings: SectorDeficitEntry[];
+  weakestSector: SectorDeficitEntry | null;
+  recommendedScoutCriteria: ScoutCriteria | null;
+  summaryText: string;
+}
+
+function selectScoutQualityForBudget(budgetM: number): string {
+  if (budgetM >= 22) return "85+";
+  if (budgetM >= 12) return "80–84";
+  if (budgetM >= 6) return "75–79";
+  return "< 75";
+}
+
+function defaultScoutStyleForSector(sector: ScoutPositionCode): string {
+  switch (sector) {
+    case "MED":
+      return "Médio Centro";
+    case "DEF":
+      return "Defesa Central";
+    case "ATA":
+      return "Ponta de Lança";
+    case "GR":
+      return "Guarda-Redes";
+  }
+}
+
+export function computeReinvestmentPlan(
+  slot: {
+    clubFunds?: number | null;
+    gkRating?: number | null;
+    defRating?: number | null;
+    midRating?: number | null;
+    attRating?: number | null;
+  } | null,
+  listedTrades: readonly {
+    baseValue: number;
+    buyPrice: number;
+    listPrice: number;
+    age: number;
+    status: string;
+  }[],
+  options: {
+    isTransferMadness?: boolean;
+    rules?: MarketRulesConfig;
+  } = {}
+): ReinvestmentPlan {
+  const currentFunds =
+    slot && typeof slot.clubFunds === "number" && Number.isFinite(slot.clubFunds)
+      ? round1(Math.max(0, slot.clubFunds))
+      : 0;
+
+  const activeListed = listedTrades.filter((t) => t.status === "LISTED");
+
+  let listedGrossProceeds = 0;
+  let fastSaleProceeds = 0;
+
+  for (const t of activeListed) {
+    listedGrossProceeds += t.listPrice;
+    const pricing = evaluateListingPricing(t, options);
+    fastSaleProceeds += pricing.isSlowPrice
+      ? pricing.suggestedPrice
+      : t.listPrice;
+  }
+
+  listedGrossProceeds = round1(listedGrossProceeds);
+  fastSaleProceeds = round1(fastSaleProceeds);
+
+  const projectedBudget = round1(currentFunds + listedGrossProceeds);
+  const fastProjectedBudget = round1(currentFunds + fastSaleProceeds);
+
+  const rawSectors: Array<{
+    sector: ScoutPositionCode;
+    label: string;
+    rating: number | null | undefined;
+  }> = [
+    { sector: "GR", label: "GR", rating: slot?.gkRating },
+    { sector: "DEF", label: "DEF", rating: slot?.defRating },
+    { sector: "MED", label: "MÉD", rating: slot?.midRating },
+    { sector: "ATA", label: "ATA", rating: slot?.attRating },
+  ];
+
+  const validSectors = rawSectors.filter(
+    (s): s is { sector: ScoutPositionCode; label: string; rating: number } =>
+      typeof s.rating === "number" && Number.isFinite(s.rating) && s.rating > 0
+  );
+
+  const bestRating =
+    validSectors.length > 0
+      ? Math.max(...validSectors.map((s) => s.rating))
+      : 0;
+
+  const sectorRatings: SectorDeficitEntry[] = validSectors.map((s) => ({
+    sector: s.sector,
+    label: s.label,
+    rating: Math.round(s.rating),
+    deficitVsBest: Math.round(s.rating - bestRating),
+  }));
+
+  const sortedByWeakest = [...sectorRatings].sort((a, b) => {
+    if (a.rating !== b.rating) return a.rating - b.rating;
+    // Prefer outfield reinforcements on exact tie (MED -> DEF -> ATA -> GR)
+    const tieOrder: Record<ScoutPositionCode, number> = {
+      MED: 0,
+      DEF: 1,
+      ATA: 2,
+      GR: 3,
+    };
+    return tieOrder[a.sector] - tieOrder[b.sector];
+  });
+
+  const weakestSector = sortedByWeakest[0] ?? null;
+
+  const budgetForTarget =
+    fastProjectedBudget > 0 ? fastProjectedBudget : projectedBudget;
+  const recommendedScoutCriteria: ScoutCriteria | null = weakestSector
+    ? {
+        position: weakestSector.sector,
+        style: defaultScoutStyleForSector(weakestSector.sector),
+        quality: selectScoutQualityForBudget(budgetForTarget),
+        age: "< 25",
+        league: "Qualquer",
+        nationality: "Qualquer",
+      }
+    : null;
+
+  const summaryText = weakestSector
+    ? weakestSector.deficitVsBest < 0
+      ? `Setor prioritário: ${weakestSector.label} (${weakestSector.rating}, déficit ${weakestSector.deficitVsBest} face ao topo ${bestRating}). Orçamento projetado até ${projectedBudget.toFixed(1)}M€.`
+      : `Setores equilibrados (${weakestSector.rating}): sugerido reforçar ${weakestSector.label} com orçamento projetado de ${projectedBudget.toFixed(1)}M€.`
+    : `Orçamento projetado de ${projectedBudget.toFixed(1)}M€. Preenche as notas por setor em /slots para detetar automaticamente o setor deficitário.`;
+
+  return {
+    currentFunds,
+    listedGrossProceeds,
+    fastSaleProceeds,
+    projectedBudget,
+    fastProjectedBudget,
+    sectorRatings,
+    weakestSector,
+    recommendedScoutCriteria,
+    summaryText,
   };
 }

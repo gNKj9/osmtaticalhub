@@ -9,6 +9,7 @@ export type TradeActionMode = "sell" | "reprice";
 interface SellTransferModalProps {
   trade: TransferTradeDTO | null;
   mode: TradeActionMode;
+  suggestedPrice?: number | null;
   onClose: () => void;
   onSaved: (trade: TransferTradeDTO) => void;
 }
@@ -20,6 +21,7 @@ function round2(n: number): number {
 export function SellTransferModal({
   trade,
   mode,
+  suggestedPrice = null,
   onClose,
   onSaved,
 }: SellTransferModalProps) {
@@ -31,9 +33,13 @@ export function SellTransferModal({
   useEffect(() => {
     if (!trade) return;
     setError(null);
-    setPrice(String(trade.listPrice));
+    if (mode === "reprice" && typeof suggestedPrice === "number") {
+      setPrice(suggestedPrice.toFixed(1));
+    } else {
+      setPrice(String(trade.listPrice));
+    }
     setNotes(trade.notes ?? "");
-  }, [trade, mode]);
+  }, [trade, mode, suggestedPrice]);
 
   if (!trade) return null;
 
@@ -183,6 +189,15 @@ export function SellTransferModal({
 
             {!isSell && (
               <div className="mt-2 flex flex-wrap gap-1.5">
+                {typeof suggestedPrice === "number" && (
+                  <button
+                    type="button"
+                    onClick={() => setPrice(suggestedPrice.toFixed(1))}
+                    className="rounded-lg border border-emerald-500/50 bg-emerald-500/15 px-2.5 py-1 font-mono-tabular text-[11px] font-bold text-emerald-300 hover:border-emerald-400"
+                  >
+                    Sweet Spot ({suggestedPrice.toFixed(1)}M€)
+                  </button>
+                )}
                 {[5, 10, 15].map((pct) => (
                   <button
                     key={pct}

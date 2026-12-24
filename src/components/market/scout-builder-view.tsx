@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, Compass, Copy, Sparkles } from "lucide-react";
 import {
   buildScoutFilterCard,
@@ -30,24 +30,40 @@ function getPresetCardTheme(presetId: string): string {
   }
 }
 
-export function ScoutBuilderView() {
+interface ScoutBuilderViewProps {
+  initialCriteria?: ScoutCriteria | null;
+  initialTip?: string | null;
+}
+
+export function ScoutBuilderView({
+  initialCriteria = null,
+  initialTip = null,
+}: ScoutBuilderViewProps) {
   const [selectedPresetId, setSelectedPresetId] = useState<string | null>(
-    INITIAL_PRESET?.id ?? null
+    initialCriteria ? null : INITIAL_PRESET?.id ?? null
   );
   const [criteria, setCriteria] = useState<ScoutCriteria>(
-    INITIAL_PRESET?.criteria ?? {
-      position: "ATA",
-      style: "Extremo",
-      quality: "75–79",
-      age: "< 25",
-      league: "Qualquer",
-      nationality: "Qualquer",
-    }
+    initialCriteria ??
+      INITIAL_PRESET?.criteria ?? {
+        position: "ATA",
+        style: "Extremo",
+        quality: "75–79",
+        age: "< 25",
+        league: "Qualquer",
+        nationality: "Qualquer",
+      }
   );
   const [customTip, setCustomTip] = useState<string | undefined>(
-    INITIAL_PRESET?.tip
+    initialCriteria ? initialTip ?? undefined : INITIAL_PRESET?.tip
   );
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!initialCriteria) return;
+    setSelectedPresetId(null);
+    setCriteria({ ...initialCriteria });
+    setCustomTip(initialTip ?? undefined);
+  }, [initialCriteria, initialTip]);
 
   const availableStyles = useMemo(
     () => getStylesForPosition(criteria.position),

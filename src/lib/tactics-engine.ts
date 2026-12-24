@@ -413,3 +413,176 @@ export function estimateSquadStrength(
     )}%)`,
   };
 }
+
+export interface SectorRatingsInput {
+  gk?: number | null;
+  def?: number | null;
+  mid?: number | null;
+  att?: number | null;
+}
+
+export type SectorComparisonStatus =
+  | "advantage"
+  | "even"
+  | "danger"
+  | "critical";
+
+export interface SectorComparisonItem {
+  sector: "GR" | "DEF" | "MÉD" | "ATA";
+  own: number;
+  opponent: number;
+  delta: number;
+  status: SectorComparisonStatus;
+  label: string;
+}
+
+export interface SectorTacticalAlert {
+  severity: "critical" | "warning" | "tip";
+  title: string;
+  detail: string;
+}
+
+export interface SectorMatchupAnalysis {
+  sectors: SectorComparisonItem[];
+  alerts: SectorTacticalAlert[];
+  suggestsMidfieldOverload: boolean;
+  suggestsDisableOffside: boolean;
+  suggestsShootOnSight: boolean;
+}
+
+function isValidRating(value: number | null | undefined): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0;
+}
+
+function classifyDelta(delta: number): {
+  status: SectorComparisonStatus;
+  label: string;
+} {
+  if (delta >= 5) return { status: "advantage", label: "Vantagem" };
+  if (delta <= -10) return { status: "critical", label: "Perigo Crítico" };
+  if (delta <= -4) return { status: "danger", label: "Desvantagem" };
+  return { status: "even", label: "Equilibrado" };
+}
+
+export function analyzeSectorMatchup(
+  own: SectorRatingsInput,
+  opponent: SectorRatingsInput
+): SectorMatchupAnalysis | null {
+  const specs: Array<{
+    sector: "GR" | "DEF" | "MÉD" | "ATA";
+    ownVal: number | null | undefined;
+    oppVal: number | null | undefined;
+  }> = [
+    { sector: "GR", ownVal: own.gk, oppVal: opponent.gk },
+    { sector: "DEF", ownVal: own.def, oppVal: opponent.def },
+    { sector: "MÉD", ownVal: own.mid, oppVal: opponent.mid },
+    { sector: "ATA", ownVal: own.att, oppVal: opponent.att },
+  ];
+
+  const sectors: SectorComparisonItem[] = [];
+  for (const s of specs) {
+    if (isValidRating(s.ownVal) && isValidRating(s.oppVal)) {
+      const delta = Math.round(s.ownVal - s.oppVal);
+      const cls = classifyDelta(delta);
+      sectors.push({
+        sector: s.sector,
+        own: Math.round(s.ownVal),
+        opponent: Math.round(s.oppVal),
+        delta,
+        status: cls.status,
+        label: cls.label,
+      });
+    }
+  }
+
+  if (sectors.length === 0) {
+    return null;
+  }
+
+  const alerts: SectorTacticalAlert[] = [];
+  let suggestsMidfieldOverload = false;
+  let suggestsDisableOffside = false;
+  let suggestsShootOnSight = false;
+
+  // Cross-line check 1: Opponent ATT vs Own DEF (primary goal threat)
+  if (isValidRating(opponent.att) && isValidRating(own.def)) {
+    const attVsDefGap = Math.round(opponent.att - own.def);
+    if (attVsDefGap >= 8) {
+      suggestsDisableOffside = true;
+      alerts.push({
+        severity: "critical",
+        title: `Perigo ATA rival (${opponent.att}) vs tua DEF (${own.def})`,
+        detail: `Diferença de -${attVsDefGap} na linha defensiva: desliga o Fora-de-Jogo, baixa Pressão/Estilo e usa Médios a "Proteger a Defesa".`,
+      });
+    } else if (attVsDefGap >= 4) {
+      alerts.push({
+        severity: "warning",
+        title: `Ataque rival superior (${opponent.att} vs DEF ${own.def})`,
+        detail:
+          "Mantém os defesas profundos e evita subir laterais para não abrir espaços nas costas.",
+      });
+    }
+  }
+
+  // Cross-line check 2: Midfield battle (opportunity for 4-5-1 control)
+  if (isValidRating(own.mid) && isValidRating(opponent.mid)) {
+    const midDelta = Math.round(own.mid - opponent.mid);
+    const hasHeavyOppAttack =
+      isValidRating(opponent.att) &&
+      isValidRating(own.def) &&
+      opponent.att - own.def >= 6;
+
+    if (midDelta >= 4) {
+      suggestsMidfieldOverload = true;
+      alerts.push({
+        severity: "tip",
+        title: `Vantagem no Meio-Campo (${own.mid} vs ${opponent.mid})`,
+        detail:
+          "Tens superioridade na zona central — formações com 4–5 médios (4-5-1 / 4-4-2B) maximizam posse e controlo do jogo.",
+      });
+    } else if (midDelta >= -4 && hasHeavyOppAttack) {
+      suggestsMidfieldOverload = true;
+      alerts.push({
+        severity: "tip",
+        title: `Meio-Campo disputável (${own.mid} vs ${opponent.mid}) — Sugestão 4-5-1`,
+        detail:
+          "O meio-campo rival é o elo menos desequilibrado: superpovoar com 4-5-1 (5 médios) trava a ligação ao ataque forte adversário.",
+      });
+    }
+  }
+
+  // Cross-line check 3: Strong opponent DEF vs Own ATT + approachable GK -> Shoot on Sight
+  if (isValidRating(opponent.def) && isValidRating(own.att)) {
+    const defVsAttGap = Math.round(opponent.def - own.att);
+    const oppGkVulnerable =
+      !isValidRating(opponent.gk) ||
+      opponent.gk <= opponent.def - 6 ||
+      (isValidRating(own.gk) && opponent.gk <= own.gk + 2);
+
+    if (defVsAttGap >= 8 && oppGkVulnerable) {
+      suggestsShootOnSight = true;
+      alerts.push({
+        severity: "tip",
+        title: `Defesa rival fechada (${opponent.def} vs teu ATA ${own.att})`,
+        detail: isValidRating(opponent.gk)
+          ? `Entrar na área será difícil, mas o GR rival (${opponent.gk}) é acessível — "Remate de Longe" contorna os centrais adversários.`
+          : 'Entrar na área será difícil — considera "Remate de Longe" ou "Contra-ataque" para contornar o bloco defensivo rival.',
+      });
+    } else if (Math.round(own.att - opponent.def) >= 6) {
+      alerts.push({
+        severity: "tip",
+        title: `Vantagem do teu Ataque (${own.att} vs DEF ${opponent.def})`,
+        detail:
+          "Superioridade clara no último terço: podes subir Pressão/Estilo e explorar Pelas Alas ou Jogo de Passes.",
+      });
+    }
+  }
+
+  return {
+    sectors,
+    alerts,
+    suggestsMidfieldOverload,
+    suggestsDisableOffside,
+    suggestsShootOnSight,
+  };
+}

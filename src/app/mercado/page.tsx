@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Calculator, CheckCircle2, Compass, Tag } from "lucide-react";
 import { useSlots } from "@/context/slot-context";
 import type { TransferTradeDTO } from "@/lib/transfer-validation";
+import type { ScoutCriteria } from "@/lib/scout-helper";
 import { FlipCalculatorView } from "@/components/market/flip-calculator-view";
 import { TransferListView } from "@/components/market/transfer-list-view";
 import { ScoutBuilderView } from "@/components/market/scout-builder-view";
@@ -23,6 +24,10 @@ export default function MercadoPage() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [draft, setDraft] = useState<TransferDraft | null>(null);
+  const [scoutDraft, setScoutDraft] = useState<{
+    criteria: ScoutCriteria;
+    tip: string;
+  } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const refreshTrades = useCallback(async () => {
@@ -215,10 +220,19 @@ export default function MercadoPage() {
           onRefresh={refreshTrades}
           onDelete={handleDelete}
           onOpenNewListing={() => handleOpenModal(null)}
+          onOpenScoutWithCriteria={(criteria, tip) => {
+            setScoutDraft({ criteria, tip });
+            setSubView("scout");
+          }}
         />
       )}
 
-      {subView === "scout" && <ScoutBuilderView />}
+      {subView === "scout" && (
+        <ScoutBuilderView
+          initialCriteria={scoutDraft?.criteria ?? null}
+          initialTip={scoutDraft?.tip ?? null}
+        />
+      )}
 
       <ListTransferModal
         open={modalOpen}

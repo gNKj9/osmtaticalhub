@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
+  AlertTriangle,
   Building2,
   Calculator,
   CheckCircle2,
@@ -9,6 +10,7 @@ import {
   Flame,
   FlaskConical,
   Home,
+  Lightbulb,
   Plane,
   Shield,
   Swords,
@@ -16,6 +18,7 @@ import {
 } from "lucide-react";
 import { useSlots } from "@/context/slot-context";
 import {
+  analyzeSectorMatchup,
   calculateCounterTactic,
   estimateSquadStrength,
 } from "@/lib/tactics-engine";
@@ -119,6 +122,12 @@ export default function ContraTaticasPage() {
   const [ownValueInput, setOwnValueInput] = useState<string>("");
   const [oppValueInput, setOppValueInput] = useState<string>("");
 
+  // Optional Sector-by-Sector Opponent Ratings (GR, DEF, MÉD, ATA)
+  const [oppGkInput, setOppGkInput] = useState<string>("");
+  const [oppDefInput, setOppDefInput] = useState<string>("");
+  const [oppMidInput, setOppMidInput] = useState<string>("");
+  const [oppAttInput, setOppAttInput] = useState<string>("");
+
   useEffect(() => {
     if (!activeSlot) return;
     if (activeSlot.overallRating != null) {
@@ -141,6 +150,37 @@ export default function ContraTaticasPage() {
       opponentValue: parseNum(oppValueInput),
     });
   }, [ownRatingInput, oppRatingInput, ownValueInput, oppValueInput]);
+
+  const sectorAnalysis = useMemo(() => {
+    const parseIntOpt = (v: string): number | null => {
+      const t = v.trim();
+      if (!t) return null;
+      const n = Number(t);
+      return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+    };
+    const fallbackOwn = parseIntOpt(ownRatingInput);
+    return analyzeSectorMatchup(
+      {
+        gk: activeSlot?.gkRating ?? fallbackOwn,
+        def: activeSlot?.defRating ?? fallbackOwn,
+        mid: activeSlot?.midRating ?? fallbackOwn,
+        att: activeSlot?.attRating ?? fallbackOwn,
+      },
+      {
+        gk: parseIntOpt(oppGkInput),
+        def: parseIntOpt(oppDefInput),
+        mid: parseIntOpt(oppMidInput),
+        att: parseIntOpt(oppAttInput),
+      }
+    );
+  }, [
+    activeSlot,
+    ownRatingInput,
+    oppGkInput,
+    oppDefInput,
+    oppMidInput,
+    oppAttInput,
+  ]);
 
   useEffect(() => {
     if (strengthEstimate) {
@@ -608,6 +648,78 @@ export default function ContraTaticasPage() {
                   {strengthEstimate.basis}
                 </p>
               )}
+
+              {/* Optional Sector-by-Sector Opponent Ratings */}
+              <div className="border-t border-[#3589B8]/30 pt-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-[11px] font-bold tracking-wider text-sky-200 uppercase">
+                    Notas por Setor Rival (Opcional)
+                  </span>
+                  {activeSlot &&
+                    (activeSlot.gkRating != null ||
+                      activeSlot.defRating != null) && (
+                      <span className="font-mono-tabular text-[10px] text-sky-200/70">
+                        Teus: GR {activeSlot.gkRating ?? "—"} · DEF{" "}
+                        {activeSlot.defRating ?? "—"} · MÉD{" "}
+                        {activeSlot.midRating ?? "—"} · ATA{" "}
+                        {activeSlot.attRating ?? "—"}
+                      </span>
+                    )}
+                </div>
+
+                <div className="mt-1.5 grid grid-cols-4 gap-1.5">
+                  {[
+                    {
+                      id: "opp-sector-gk",
+                      label: "GR",
+                      placeholder: "80",
+                      value: oppGkInput,
+                      setter: setOppGkInput,
+                    },
+                    {
+                      id: "opp-sector-def",
+                      label: "DEF",
+                      placeholder: "90",
+                      value: oppDefInput,
+                      setter: setOppDefInput,
+                    },
+                    {
+                      id: "opp-sector-mid",
+                      label: "MÉD",
+                      placeholder: "79",
+                      value: oppMidInput,
+                      setter: setOppMidInput,
+                    },
+                    {
+                      id: "opp-sector-att",
+                      label: "ATA",
+                      placeholder: "93",
+                      value: oppAttInput,
+                      setter: setOppAttInput,
+                    },
+                  ].map((s) => (
+                    <div key={s.id}>
+                      <label
+                        htmlFor={s.id}
+                        className="block text-[10px] font-bold tracking-wider text-sky-200/75 uppercase"
+                      >
+                        {s.label}
+                      </label>
+                      <input
+                        id={s.id}
+                        data-testid={s.id}
+                        type="number"
+                        min="1"
+                        max="150"
+                        placeholder={s.placeholder}
+                        value={s.value}
+                        onChange={(e) => s.setter(e.target.value)}
+                        className="osm-input mt-1 w-full rounded-lg px-2 py-1.5 font-mono-tabular text-xs"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
 
             {/* Squad Strength Delta */}
@@ -716,11 +828,106 @@ export default function ContraTaticasPage() {
             </button>
           </form>
 
-          {/* Results Panel */}
-          <TacticResultCard
-            recommendation={recommendation}
-            onLogMatch={handleOpenLogModal}
-          />
+          {/* Results Panel + Sector-by-Sector Matchup Card */}
+          <div className="space-y-4">
+            {sectorAnalysis && (
+              <section
+                data-testid="sector-matchup-card"
+                className="osm-card space-y-3 p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="osm-card-gold-title text-sm">
+                    Comparador Setor-a-Setor
+                  </span>
+                  <span className="font-mono-tabular text-[11px] text-sky-200/80">
+                    {activeSlot?.clubName ?? "Teu Clube"} vs Adversário
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {sectorAnalysis.sectors.map((item) => {
+                    const badgeClass =
+                      item.status === "advantage"
+                        ? "border-[#4CC827]/55 bg-[#4CC827]/15 text-[#9CF881]"
+                        : item.status === "critical"
+                          ? "border-rose-400/65 bg-rose-950/55 text-rose-200"
+                          : item.status === "danger"
+                            ? "border-[#FFB020]/60 bg-[#FFB020]/15 text-amber-200"
+                            : "border-[#20B0FA]/50 bg-[#20B0FA]/15 text-[#7AD8FF]";
+
+                    return (
+                      <div
+                        key={item.sector}
+                        className={`rounded-xl border px-3 py-2 ${badgeClass}`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-display text-xs font-extrabold tracking-wider uppercase">
+                            {item.sector}
+                          </span>
+                          <span className="font-mono-tabular text-xs font-extrabold">
+                            {item.delta > 0 ? `+${item.delta}` : item.delta}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 font-mono-tabular text-sm font-extrabold text-white">
+                          {item.own}{" "}
+                          <span className="text-xs font-normal text-sky-200/75">
+                            vs
+                          </span>{" "}
+                          {item.opponent}
+                        </p>
+                        <p className="truncate text-[10px] opacity-90">
+                          {item.label}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {sectorAnalysis.alerts.length > 0 && (
+                  <div className="space-y-2">
+                    {sectorAnalysis.alerts.map((alert, idx) => (
+                      <div
+                        key={`${alert.title}-${idx}`}
+                        data-testid={`sector-alert-${alert.severity}`}
+                        className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-xs ${
+                          alert.severity === "critical"
+                            ? "border-rose-400/60 bg-rose-950/45 text-rose-100"
+                            : alert.severity === "warning"
+                              ? "border-[#FFB020]/55 bg-[#FFB020]/12 text-amber-100"
+                              : "border-[#20B0FA]/45 bg-[#20B0FA]/10 text-sky-100"
+                        }`}
+                      >
+                        {alert.severity === "tip" ? (
+                          <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-[#38C4FF]" />
+                        ) : (
+                          <AlertTriangle
+                            className={`mt-0.5 h-4 w-4 shrink-0 ${
+                              alert.severity === "critical"
+                                ? "text-rose-400"
+                                : "text-[#FFB020]"
+                            }`}
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-display text-xs font-extrabold tracking-wider uppercase">
+                            {alert.title}
+                          </p>
+                          <p className="mt-0.5 text-[11px] leading-relaxed opacity-90">
+                            {alert.detail}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            <TacticResultCard
+              recommendation={recommendation}
+              onLogMatch={handleOpenLogModal}
+            />
+          </div>
         </div>
       )}
 
@@ -728,9 +935,15 @@ export default function ContraTaticasPage() {
       {subView === "match-log" && (
         <MatchLogView
           matches={matches}
+          slots={slots}
           loading={matchesLoading}
           activeSlot={activeSlot}
           onRefresh={refreshMatches}
+          onMatchUpdated={(updated) => {
+            setMatches((prev) =>
+              prev.map((m) => (m.id === updated.id ? updated : m))
+            );
+          }}
           onDelete={handleDeleteMatch}
           onGoToCalculator={() => setSubView("calculator")}
         />

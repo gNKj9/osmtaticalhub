@@ -63,6 +63,12 @@ model MatchLog {
   usedCamp          Boolean  @default(false)
   sourcePreset      String   // "principal" | "conservadora" | "ofensiva" | "manual"
 
+  // Preparação pré-jogo (Matchday Readiness)
+  prepLineupReady      Boolean @default(false)
+  prepNoListedStarters Boolean @default(false)
+  prepSpecialistsReady Boolean @default(false)
+  prepSpySent          Boolean @default(false)
+
   // Resultado (opcional para guardar como "Pendente")
   status            String   @default("PENDING") // "PENDING" | "COMPLETED"
   goalsFor          Int?

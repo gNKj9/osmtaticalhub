@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  analyzeSectorMatchup,
   calculateCounterTactic,
   DEFAULT_TACTICS_MATRIX,
   estimateSquadStrength,
@@ -391,5 +392,32 @@ describe("OSM Dynamic Counter-Tactics Engine", () => {
       estimateSquadStrength({ ownValue: 350, opponentValue: 150 })?.strength
     ).toBe("Muito Superior");
     expect(estimateSquadStrength({})).toBeNull();
+  });
+
+  it("15. Analyzes Sector-by-Sector matchups and emits tactical alerts for Cagliari vs Bologna", () => {
+    const analysis = analyzeSectorMatchup(
+      { gk: 80, def: 80, mid: 76, att: 80 },
+      { gk: 80, def: 90, mid: 79, att: 93 }
+    );
+
+    expect(analysis).not.toBeNull();
+    expect(analysis?.sectors).toHaveLength(4);
+    expect(analysis?.suggestsDisableOffside).toBe(true);
+    expect(analysis?.suggestsMidfieldOverload).toBe(true);
+    expect(analysis?.suggestsShootOnSight).toBe(true);
+
+    expect(
+      analysis?.alerts.some(
+        (a) => a.severity === "critical" && a.detail.includes("Fora-de-Jogo")
+      )
+    ).toBe(true);
+    expect(
+      analysis?.alerts.some((a) => a.title.includes("4-5-1"))
+    ).toBe(true);
+    expect(
+      analysis?.alerts.some((a) => a.detail.includes("Remate de Longe"))
+    ).toBe(true);
+
+    expect(analyzeSectorMatchup({}, {})).toBeNull();
   });
 });

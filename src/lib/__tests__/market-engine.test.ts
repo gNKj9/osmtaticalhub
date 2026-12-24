@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   calculateFlipSweetSpot,
   computeFlippingAnalytics,
+  computeReinvestmentPlan,
   DEFAULT_MARKET_RULES,
+  evaluateListingPricing,
   getHoursSinceListed,
   type TradeAnalyticsRecord,
 } from "@/lib/market-engine";
@@ -226,5 +228,62 @@ describe("OSM Market Engine (Flipping Sweet Spot & Analytics)", () => {
     expect(card.estimatedMaxM).toBeGreaterThan(card.estimatedMinM);
     expect(card.copyText).toContain("OSM Olheiro");
     expect(card.copyText).toContain(preset.criteria.style);
+  });
+
+  it("8. Flags slow-selling overpriced >12M€ listings outside Transfer Madness (e.g. Torres 13.4M -> 33.5M)", () => {
+    const torresNormal = evaluateListingPricing(
+      { baseValue: 13.4, buyPrice: 13.4, listPrice: 33.5, age: 26 },
+      { isTransferMadness: false }
+    );
+    expect(torresNormal.isSlowPrice).toBe(true);
+    expect(torresNormal.currentMultiplier).toBe(2.5);
+    expect(torresNormal.suggestedPrice).toBeCloseTo(25.5, 1);
+
+    // Silenced during Transfer Madness
+    const torresMadness = evaluateListingPricing(
+      { baseValue: 13.4, buyPrice: 13.4, listPrice: 33.5, age: 26 },
+      { isTransferMadness: true }
+    );
+    expect(torresMadness.isSlowPrice).toBe(false);
+
+    // Never flags < 12M€ fast-selling tier (e.g. Nzola 5.3M -> 13.3M)
+    const nzola = evaluateListingPricing(
+      { baseValue: 5.3, buyPrice: 5.3, listPrice: 13.3, age: 30 },
+      { isTransferMadness: false }
+    );
+    expect(nzola.isSlowPrice).toBe(false);
+  });
+
+  it("9. Computes Reinvestment Plan & Sector Deficit (Cagliari 3.4M funds + 4 listings, MÉD 76 weakest)", () => {
+    const plan = computeReinvestmentPlan(
+      {
+        clubFunds: 3.4,
+        gkRating: 80,
+        defRating: 80,
+        midRating: 76,
+        attRating: 80,
+      },
+      [
+        { baseValue: 13.4, buyPrice: 13.4, listPrice: 33.5, age: 26, status: "LISTED" },
+        { baseValue: 5.3, buyPrice: 5.3, listPrice: 13.3, age: 30, status: "LISTED" },
+        { baseValue: 4.9, buyPrice: 4.9, listPrice: 12.3, age: 30, status: "LISTED" },
+        { baseValue: 4.6, buyPrice: 4.6, listPrice: 10.8, age: 24, status: "LISTED" },
+      ]
+    );
+
+    expect(plan.currentFunds).toBe(3.4);
+    expect(plan.listedGrossProceeds).toBe(69.9);
+    expect(plan.projectedBudget).toBe(73.3);
+    expect(plan.fastProjectedBudget).toBeLessThan(plan.projectedBudget);
+    expect(plan.weakestSector?.sector).toBe("MED");
+    expect(plan.weakestSector?.deficitVsBest).toBe(-4);
+    expect(plan.recommendedScoutCriteria).toEqual({
+      position: "MED",
+      style: "Médio Centro",
+      quality: "85+",
+      age: "< 25",
+      league: "Qualquer",
+      nationality: "Qualquer",
+    });
   });
 });

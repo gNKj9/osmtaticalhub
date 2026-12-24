@@ -65,6 +65,11 @@ export interface MatchLogDTO {
   usedCamp: boolean;
   sourcePreset: SourcePreset;
 
+  prepLineupReady?: boolean;
+  prepNoListedStarters?: boolean;
+  prepSpecialistsReady?: boolean;
+  prepSpySent?: boolean;
+
   status: MatchStatus;
   goalsFor: number | null;
   goalsAgainst: number | null;
@@ -99,6 +104,11 @@ export interface MatchLogCreatePayload {
   sliderTempo: number;
   usedCamp: boolean;
   sourcePreset: SourcePreset;
+
+  prepLineupReady?: boolean;
+  prepNoListedStarters?: boolean;
+  prepSpecialistsReady?: boolean;
+  prepSpySent?: boolean;
 
   status: MatchStatus;
   goalsFor?: number | null;
@@ -340,6 +350,18 @@ export function validateMatchCreate(
       sliderTempo: tempoCheck.value,
       usedCamp,
       sourcePreset,
+      prepLineupReady:
+        typeof body.prepLineupReady === "boolean" ? body.prepLineupReady : false,
+      prepNoListedStarters:
+        typeof body.prepNoListedStarters === "boolean"
+          ? body.prepNoListedStarters
+          : false,
+      prepSpecialistsReady:
+        typeof body.prepSpecialistsReady === "boolean"
+          ? body.prepSpecialistsReady
+          : false,
+      prepSpySent:
+        typeof body.prepSpySent === "boolean" ? body.prepSpySent : false,
       status,
       goalsFor: status === "PENDING" ? null : goalsForCheck.value,
       goalsAgainst: status === "PENDING" ? null : goalsAgainstCheck.value,
@@ -565,6 +587,21 @@ export function validateMatchUpdate(
       return { ok: false, error: "Campo adversário humano/bot inválido." };
     }
     data.isHumanOpponent = body.isHumanOpponent;
+  }
+
+  const prepFields = [
+    "prepLineupReady",
+    "prepNoListedStarters",
+    "prepSpecialistsReady",
+    "prepSpySent",
+  ] as const;
+  for (const field of prepFields) {
+    if (body[field] !== undefined) {
+      if (typeof body[field] !== "boolean") {
+        return { ok: false, error: `Campo de preparação ${field} inválido.` };
+      }
+      data[field] = body[field];
+    }
   }
 
   if (body.notes !== undefined) {

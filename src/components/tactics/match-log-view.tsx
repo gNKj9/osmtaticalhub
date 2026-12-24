@@ -15,12 +15,15 @@ import type { MatchLogDTO, SourcePreset } from "@/lib/match-validation";
 import type { SlotDTO } from "@/lib/slot-validation";
 import { REFEREE_OSM_LABELS, type RefereeSeverity } from "@/lib/tactics-types";
 import { CloseResultModal } from "@/components/tactics/close-result-modal";
+import { MatchReadinessChecklist } from "@/components/tactics/match-readiness-checklist";
 
 interface MatchLogViewProps {
   matches: MatchLogDTO[];
+  slots: SlotDTO[];
   loading: boolean;
   activeSlot: SlotDTO | null;
   onRefresh: () => Promise<void>;
+  onMatchUpdated: (updated: MatchLogDTO) => void;
   onDelete: (id: string) => Promise<void>;
   onGoToCalculator: () => void;
 }
@@ -75,9 +78,11 @@ function getOutcomeBadge(match: MatchLogDTO): {
 
 export function MatchLogView({
   matches,
+  slots,
   loading,
   activeSlot,
   onRefresh,
+  onMatchUpdated,
   onDelete,
   onGoToCalculator,
 }: MatchLogViewProps) {
@@ -386,6 +391,19 @@ export function MatchLogView({
                   <p className="mt-2.5 border-t border-[#3589B8]/25 pt-2 text-xs text-sky-100/80">
                     {match.notes}
                   </p>
+                )}
+
+                {isPending && (
+                  <div className="mt-3">
+                    <MatchReadinessChecklist
+                      match={match}
+                      simulationTime={
+                        slots.find((s) => s.id === match.slotId)
+                          ?.simulationTime ?? activeSlot?.simulationTime
+                      }
+                      onUpdated={onMatchUpdated}
+                    />
+                  </div>
                 )}
               </article>
             );
