@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { CheckCircle2, SlidersHorizontal, X } from "lucide-react";
 import type { TransferTradeDTO } from "@/lib/transfer-validation";
+import { getMaxAllowedListPrice } from "@/lib/market-engine";
 
 export type TradeActionMode = "sell" | "reprice";
 
@@ -44,6 +45,7 @@ export function SellTransferModal({
   if (!trade) return null;
 
   const isSell = mode === "sell";
+  const maxAllowedPrice = getMaxAllowedListPrice(trade.baseValue);
   const numericPrice = Number(price.replace(",", "."));
   const previewProfit = Number.isFinite(numericPrice)
     ? round2(numericPrice - trade.buyPrice)
@@ -171,7 +173,8 @@ export function SellTransferModal({
               </label>
               <span className="font-mono-tabular text-[11px] text-slate-500">
                 Compra: {trade.buyPrice.toFixed(1)}M€ · Teto:{" "}
-                {(trade.baseValue * 2.5).toFixed(1)}M€
+                {(trade.baseValue * 2.5).toFixed(1)}M€ (máx.{" "}
+                {maxAllowedPrice.toFixed(2)}M€)
               </span>
             </div>
 
@@ -179,8 +182,9 @@ export function SellTransferModal({
               id="action-price"
               name="price"
               type="number"
-              step="0.1"
+              step="0.05"
               min="0.1"
+              max={!isSell ? maxAllowedPrice : undefined}
               required
               value={price}
               onChange={(e) => setPrice(e.target.value)}

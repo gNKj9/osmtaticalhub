@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   Building2,
   Calculator,
+  CalendarClock,
   CheckCircle2,
   ClipboardList,
   Flame,
@@ -13,7 +14,9 @@ import {
   Lightbulb,
   Package,
   Plane,
+  RefreshCw,
   Shield,
+  Sliders,
   Swords,
   TrendingDown,
   Trophy,
@@ -31,6 +34,10 @@ import {
   computeRealEffectivenessSummary,
   evaluateLearningLoop,
 } from "@/lib/meta-analytics";
+import {
+  findNextPendingMatchForSlot,
+  mapPendingMatchToTacticsContext,
+} from "@/lib/pending-match-context";
 import type { TacticMetaOverrideDTO } from "@/lib/meta-pack-schema";
 import {
   OPPONENT_FORMATIONS,
@@ -142,13 +149,88 @@ export default function ContraTaticasPage() {
   const [oppMidInput, setOppMidInput] = useState<string>("");
   const [oppAttInput, setOppAttInput] = useState<string>("");
 
-  useEffect(() => {
-    if (!activeSlot) return;
-    if (activeSlot.overallRating != null) {
-      setOwnRatingInput(String(activeSlot.overallRating));
-    }
-    setOwnValueInput(String(activeSlot.squadValue));
+  // Auto-loaded PENDING match context state
+  const [activeInput, setActiveInput] = useState<TacticalInput>(INITIAL_INPUT);
+  const [contextMode, setContextMode] = useState<"pending" | "free">("free");
+  const [loadedMatchKey, setLoadedMatchKey] = useState<string | null>(null);
+
+  const nextPendingMatch = useMemo(
+    () => findNextPendingMatchForSlot(matches, activeSlot?.id ?? null),
+    [matches, activeSlot]
+  );
+
+  const applyPendingMatchContext = useCallback(
+    (match: MatchLogDTO, slot: typeof activeSlot) => {
+      const ctx = mapPendingMatchToTacticsContext(match, slot);
+      setOpponentFormation(ctx.input.opponentFormation);
+      setOpponentStyle(ctx.input.opponentStyle);
+      setVenue(ctx.input.venue);
+      setOpponentStadiumLevel(ctx.input.opponentStadiumLevel);
+      setSquadStrength(ctx.input.squadStrength);
+      setRefereeSeverity(ctx.input.refereeSeverity);
+      setOpponentTrainingCamp(ctx.input.opponentTrainingCamp);
+      setOwnRatingInput(ctx.comparator.ownRating);
+      setOppRatingInput(ctx.comparator.oppRating);
+      setOwnValueInput(ctx.comparator.ownValue);
+      setOppValueInput(ctx.comparator.oppValue);
+      setOppGkInput(ctx.comparator.oppGk);
+      setOppDefInput(ctx.comparator.oppDef);
+      setOppMidInput(ctx.comparator.oppMid);
+      setOppAttInput(ctx.comparator.oppAtt);
+      setActiveInput(ctx.input);
+      setContextMode("pending");
+    },
+    []
+  );
+
+  const switchToFreeSimulation = useCallback(() => {
+    setContextMode("free");
+    setOpponentFormation(INITIAL_INPUT.opponentFormation);
+    setOpponentStyle(INITIAL_INPUT.opponentStyle);
+    setVenue(INITIAL_INPUT.venue);
+    setOpponentStadiumLevel(INITIAL_INPUT.opponentStadiumLevel);
+    setSquadStrength(INITIAL_INPUT.squadStrength);
+    setRefereeSeverity(INITIAL_INPUT.refereeSeverity);
+    setOpponentTrainingCamp(INITIAL_INPUT.opponentTrainingCamp);
+    setOwnRatingInput(
+      activeSlot?.overallRating != null ? String(activeSlot.overallRating) : ""
+    );
+    setOppRatingInput("");
+    setOwnValueInput(activeSlot ? String(activeSlot.squadValue) : "");
+    setOppValueInput("");
+    setOppGkInput("");
+    setOppDefInput("");
+    setOppMidInput("");
+    setOppAttInput("");
+    setActiveInput(INITIAL_INPUT);
   }, [activeSlot]);
+
+  useEffect(() => {
+    if (matchesLoading) return;
+    if (!nextPendingMatch) {
+      setContextMode("free");
+      setLoadedMatchKey(null);
+      if (activeSlot) {
+        if (activeSlot.overallRating != null) {
+          setOwnRatingInput(String(activeSlot.overallRating));
+        }
+        setOwnValueInput(String(activeSlot.squadValue));
+      }
+      return;
+    }
+
+    const nextKey = `${activeSlot?.id ?? "global"}:${nextPendingMatch.id}`;
+    if (loadedMatchKey !== nextKey) {
+      applyPendingMatchContext(nextPendingMatch, activeSlot);
+      setLoadedMatchKey(nextKey);
+    }
+  }, [
+    matchesLoading,
+    nextPendingMatch,
+    activeSlot,
+    loadedMatchKey,
+    applyPendingMatchContext,
+  ]);
 
   const strengthEstimate = useMemo(() => {
     const parseNum = (v: string): number | null => {
@@ -201,8 +283,6 @@ export default function ContraTaticasPage() {
       setSquadStrength(strengthEstimate.strength);
     }
   }, [strengthEstimate]);
-
-  const [activeInput, setActiveInput] = useState<TacticalInput>(INITIAL_INPUT);
 
   const mergedMatrix = useMemo(
     () => applyMetaOverridesToMatrix(DEFAULT_TACTICS_MATRIX, overrides),
@@ -358,10 +438,20 @@ export default function ContraTaticasPage() {
             </div>
 
             <div className="flex items-center gap-2.5">
-              <ClubShield clubName="ADV" size="md" opponent />
+              <ClubShield
+                clubName={
+                  contextMode === "pending" && nextPendingMatch
+                    ? nextPendingMatch.opponentName
+                    : "ADV"
+                }
+                size="md"
+                opponent
+              />
               <div>
                 <p className="font-display text-lg leading-tight font-extrabold tracking-wide text-sky-100 uppercase">
-                  Adversário ({opponentFormation})
+                  {contextMode === "pending" && nextPendingMatch
+                    ? `${nextPendingMatch.opponentName} (${opponentFormation})`
+                    : `Adversário (${opponentFormation})`}
                 </p>
                 <p className="text-[11px] text-sky-200/75">
                   {opponentStyle} · {venue}
@@ -496,7 +586,77 @@ export default function ContraTaticasPage() {
 
       {/* VIEW 1: CALCULADORA */}
       {subView === "calculator" && (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[400px_1fr]">
+        <div className="space-y-4">
+          {/* Discrete Next Pending Match Context Banner */}
+          {nextPendingMatch && (
+            <div
+              data-testid="pending-context-banner"
+              className={`osm-card flex flex-col justify-between gap-2.5 px-4 py-3 text-xs sm:flex-row sm:items-center ${
+                contextMode === "pending"
+                  ? "border-[#20B0FA]/55 bg-[#083350]/85"
+                  : "border-[#3589B8]/40 bg-[#051B2D]/80"
+              }`}
+            >
+              <div className="flex items-center gap-2 text-sky-100">
+                <CalendarClock
+                  className={`h-4 w-4 shrink-0 ${
+                    contextMode === "pending"
+                      ? "text-[#38C4FF]"
+                      : "text-sky-300/70"
+                  }`}
+                />
+                {contextMode === "pending" ? (
+                  <span>
+                    Contexto carregado do próximo jogo:{" "}
+                    <strong className="font-display text-sm tracking-wide text-white uppercase">
+                      vs {nextPendingMatch.opponentName}
+                    </strong>
+                    {activeSlot?.simulationTime
+                      ? ` (${activeSlot.simulationTime})`
+                      : ""}
+                  </span>
+                ) : (
+                  <span className="text-sky-200/85">
+                    Modo <strong className="text-white">Simulação livre</strong>{" "}
+                    ativo · Próximo jogo agendado: vs{" "}
+                    <strong className="text-[#F5B82E]">
+                      {nextPendingMatch.opponentName}
+                    </strong>
+                    {activeSlot?.simulationTime
+                      ? ` (${activeSlot.simulationTime})`
+                      : ""}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="reload-pending-context-button"
+                  onClick={() =>
+                    applyPendingMatchContext(nextPendingMatch, activeSlot)
+                  }
+                  className="osm-pill-cyan inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-display text-[11px] font-extrabold tracking-wider uppercase"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  <span>Recarregar próximo jogo</span>
+                </button>
+                {contextMode === "pending" && (
+                  <button
+                    type="button"
+                    data-testid="free-simulation-button"
+                    onClick={switchToFreeSimulation}
+                    className="osm-card-inset inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-display text-[11px] font-bold tracking-wider text-sky-200 uppercase hover:border-[#FFB020] hover:text-white"
+                  >
+                    <Sliders className="h-3 w-3" />
+                    <span>Simulação livre</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[400px_1fr]">
           {/* Input Form Panel */}
           <form
             onSubmit={handleSubmit}
@@ -1112,6 +1272,7 @@ export default function ContraTaticasPage() {
               onOverrideSaved={refreshOverrides}
             />
           </div>
+        </div>
         </div>
       )}
 

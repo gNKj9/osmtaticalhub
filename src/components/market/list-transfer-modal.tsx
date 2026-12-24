@@ -9,7 +9,10 @@ import {
   type PlayerPosition,
   type TransferTradeDTO,
 } from "@/lib/transfer-validation";
-import { DEFAULT_MARKET_RULES } from "@/lib/market-engine";
+import {
+  DEFAULT_MARKET_RULES,
+  getMaxAllowedListPrice,
+} from "@/lib/market-engine";
 
 export interface TransferDraft {
   baseValue: number;
@@ -75,6 +78,11 @@ export function ListTransferModal({
   const currentSlotListed = listedCountBySlot[slotId] ?? 0;
   const atOrOverLimit =
     currentSlotListed >= DEFAULT_MARKET_RULES.maxTransferSlots;
+  const parsedBaseNum = Number(baseValue.replace(",", "."));
+  const maxAllowedListPrice =
+    Number.isFinite(parsedBaseNum) && parsedBaseNum >= 0.1
+      ? getMaxAllowedListPrice(parsedBaseNum)
+      : null;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -345,8 +353,9 @@ export function ListTransferModal({
                 <input
                   id="transfer-listPrice"
                   type="number"
-                  step="0.1"
+                  step="0.05"
                   min="0.1"
+                  max={maxAllowedListPrice ?? undefined}
                   required
                   value={listPrice}
                   onChange={(e) => setListPrice(e.target.value)}
@@ -354,6 +363,20 @@ export function ListTransferModal({
                 />
               </div>
             </div>
+
+            {maxAllowedListPrice !== null && (
+              <p className="-mt-2 font-mono-tabular text-[10px] text-slate-400">
+                Teto OSM (2.5×):{" "}
+                <span className="text-slate-200">
+                  {(parsedBaseNum * 2.5).toFixed(2)}M€
+                </span>{" "}
+                · aceita até{" "}
+                <span className="text-emerald-300">
+                  {maxAllowedListPrice.toFixed(2)}M€
+                </span>{" "}
+                c/ margem de arredondamento
+              </p>
+            )}
 
             <div>
               <label

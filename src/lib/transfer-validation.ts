@@ -1,3 +1,5 @@
+import { getMaxAllowedListPrice } from "@/lib/market-engine";
+
 export const PLAYER_POSITIONS = ["ATA", "MED", "DEF", "GR"] as const;
 export type PlayerPosition = (typeof PLAYER_POSITIONS)[number];
 
@@ -153,11 +155,11 @@ export function validateTransferCreate(
   const listCheck = parsePositiveFloat(body.listPrice, "Preço de venda");
   if (!listCheck.ok) return listCheck;
 
-  const maxAllowed = round2(baseCheck.value * 2.5);
-  if (listCheck.value > round2(maxAllowed + 0.05)) {
+  const maxAllowed = getMaxAllowedListPrice(baseCheck.value);
+  if (listCheck.value > maxAllowed) {
     return {
       ok: false,
-      error: `O preço de venda não pode exceder o teto do OSM de 2.5× o valor base (${maxAllowed.toFixed(2)}M€).`,
+      error: `O preço de venda não pode exceder o teto do OSM de 2.5× o valor base (até ${maxAllowed.toFixed(2)}M€ com margem de arredondamento).`,
     };
   }
 
@@ -201,7 +203,7 @@ export function validateTransferCreate(
       overall: ovrCheck.value,
       baseValue: baseCheck.value,
       buyPrice: buyCheck.value,
-      listPrice: Math.min(listCheck.value, maxAllowed),
+      listPrice: listCheck.value,
       soldPrice,
       status,
       listedAt,
@@ -265,17 +267,17 @@ export function validateTransferUpdate(
     data.buyPrice = check.value;
   }
 
-  const maxAllowed = round2(effectiveBaseValue * 2.5);
+  const maxAllowed = getMaxAllowedListPrice(effectiveBaseValue);
   if (body.listPrice !== undefined) {
     const check = parsePositiveFloat(body.listPrice, "Preço de venda");
     if (!check.ok) return check;
-    if (check.value > round2(maxAllowed + 0.05)) {
+    if (check.value > maxAllowed) {
       return {
         ok: false,
-        error: `O preço de venda não pode exceder 2.5× o valor base (${maxAllowed.toFixed(2)}M€).`,
+        error: `O preço de venda não pode exceder 2.5× o valor base (até ${maxAllowed.toFixed(2)}M€ com margem de arredondamento).`,
       };
     }
-    data.listPrice = Math.min(check.value, maxAllowed);
+    data.listPrice = check.value;
   }
 
   if (body.status !== undefined) {

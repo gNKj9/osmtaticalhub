@@ -6,8 +6,13 @@ import {
   DEFAULT_MARKET_RULES,
   evaluateListingPricing,
   getHoursSinceListed,
+  getMaxAllowedListPrice,
   type TradeAnalyticsRecord,
 } from "@/lib/market-engine";
+import {
+  validateTransferCreate,
+  validateTransferUpdate,
+} from "@/lib/transfer-validation";
 import { buildScoutFilterCard, SCOUT_CATALOG } from "@/lib/scout-helper";
 
 describe("OSM Market Engine (Flipping Sweet Spot & Analytics)", () => {
@@ -285,5 +290,79 @@ describe("OSM Market Engine (Flipping Sweet Spot & Analytics)", () => {
       league: "Qualquer",
       nationality: "Qualquer",
     });
+  });
+
+  it("10. Allows OSM 2.5x base-value rounding margin (e.g. 4.8M -> 12.2M accepted, 12.6M rejected) without altering Sweet Spot", () => {
+    expect(getMaxAllowedListPrice(4.8)).toBe(12.25);
+    expect(getMaxAllowedListPrice(1.7)).toBe(4.5);
+
+    // Maldini real OSM case: base 4.8M listed at 12.2M -> ACCEPTED and preserved at 12.2M
+    const maldiniOk = validateTransferCreate({
+      slotId: "s1",
+      playerName: "Maldini",
+      position: "MED",
+      age: 25,
+      overall: 75,
+      baseValue: 4.8,
+      buyPrice: 4.8,
+      listPrice: 12.2,
+    });
+    expect(maldiniOk.ok).toBe(true);
+    if (maldiniOk.ok) {
+      expect(maldiniOk.data.listPrice).toBe(12.2);
+    }
+
+    // Aurelio real OSM case: base 1.7M listed at 4.3M -> ACCEPTED and preserved at 4.3M
+    const aurelioOk = validateTransferCreate({
+      slotId: "s1",
+      playerName: "Aurelio",
+      position: "DEF",
+      age: 26,
+      overall: 64,
+      baseValue: 1.7,
+      buyPrice: 1.7,
+      listPrice: 4.3,
+    });
+    expect(aurelioOk.ok).toBe(true);
+    if (aurelioOk.ok) {
+      expect(aurelioOk.data.listPrice).toBe(4.3);
+    }
+
+    // Clearly over 2.5x + rounding margin (4.8M -> 12.6M) -> REJECTED
+    const tooHigh = validateTransferCreate({
+      slotId: "s1",
+      playerName: "Maldini",
+      position: "MED",
+      age: 25,
+      overall: 75,
+      baseValue: 4.8,
+      buyPrice: 4.8,
+      listPrice: 12.6,
+    });
+    expect(tooHigh.ok).toBe(false);
+
+    // Update validation follows the exact same tolerance
+    expect(
+      validateTransferUpdate(
+        { listPrice: 12.2 },
+        { baseValue: 4.8, listPrice: 12.0, status: "LISTED" }
+      ).ok
+    ).toBe(true);
+    expect(
+      validateTransferUpdate(
+        { listPrice: 12.6 },
+        { baseValue: 4.8, listPrice: 12.0, status: "LISTED" }
+      ).ok
+    ).toBe(false);
+
+    // Sweet Spot stays strictly capped at exact 2.5x (4.8 * 2.5 = 12.0)
+    const sweet = calculateFlipSweetSpot({
+      baseValue: 4.8,
+      buyPrice: 4.8,
+      age: 25,
+      isTransferMadness: true,
+    });
+    expect(sweet.maxPrice).toBe(12.0);
+    expect(sweet.optimalPrice).toBeLessThanOrEqual(12.0);
   });
 });

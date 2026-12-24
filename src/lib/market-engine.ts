@@ -32,6 +32,20 @@ export interface MarketRulesConfig {
 export const DEFAULT_MARKET_RULES =
   defaultMarketRulesJson as unknown as MarketRulesConfig;
 
+export const OSM_BASE_VALUE_ROUNDING_MARGIN = 0.09;
+export const OSM_MAX_PRICE_MIN_TOLERANCE = 0.25;
+
+export function getMaxAllowedListPrice(
+  baseValue: number,
+  maxMultiplier = DEFAULT_MARKET_RULES.maxMultiplier
+): number {
+  const safeBase = Math.max(0.1, baseValue);
+  const exactCap = safeBase * maxMultiplier;
+  const fromRounding = (safeBase + OSM_BASE_VALUE_ROUNDING_MARGIN) * maxMultiplier;
+  const fromMinTolerance = exactCap + OSM_MAX_PRICE_MIN_TOLERANCE;
+  return round2(Math.max(fromRounding, fromMinTolerance));
+}
+
 export interface FlipCalculatorInput {
   baseValue: number;
   buyPrice: number;
