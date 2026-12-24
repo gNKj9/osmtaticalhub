@@ -4,22 +4,30 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  Building2,
   CheckCircle2,
   Clock,
   Play,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Timer,
+  TrendingUp,
   Users,
   Zap,
 } from "lucide-react";
 import type { SlotDTO } from "@/lib/slot-validation";
 import {
+  ALL_TRAINING_SECTORS,
   evaluateSessionState,
   evaluateSimulationWindow,
+  getTrainingGroundBonusLabel,
+  isNearLevelUp,
   recommendRotationBySector,
+  recommendUniversalCandidate,
   TRAINING_SECTORS,
+  UNIVERSAL_SECTOR,
   type TrainingSector,
 } from "@/lib/training-engine";
 import type {
@@ -110,6 +118,19 @@ export function ZeroDowntimeView({
           continue;
         }
         const evalState = evaluateSessionState(sess, now, alertLeadMinutes);
+        if (evalState.runtimeState === "IDLE_EXPIRED") {
+          idleOrExpired += 1;
+        } else if (evalState.runtimeState === "ENDING_SOON") {
+          endingSoon += 1;
+          running += 1;
+        } else {
+          running += 1;
+        }
+      }
+      // Optional 5th slot: UNIVERSAL only counts when active (or expired)
+      const uniSess = activeBySlotSector.get(`${slot.id}:${UNIVERSAL_SECTOR}`);
+      if (uniSess) {
+        const evalState = evaluateSessionState(uniSess, now, alertLeadMinutes);
         if (evalState.runtimeState === "IDLE_EXPIRED") {
           idleOrExpired += 1;
         } else if (evalState.runtimeState === "ENDING_SOON") {
@@ -343,7 +364,7 @@ export function ZeroDowntimeView({
           {/* Broadcast Empty State Banner when 0 active trainings */}
           {counters.running === 0 &&
             visibleSlots.every((slot) =>
-              TRAINING_SECTORS.every(
+              ALL_TRAINING_SECTORS.every(
                 (sec) => !activeBySlotSector.has(`${slot.id}:${sec}`)
               )
             ) && (
@@ -440,6 +461,13 @@ export function ZeroDowntimeView({
                           <Clock className="h-3 w-3" />
                           Jogo em {simWindow.countdownFormatted} (
                           {slot.simulationTime})
+                        </span>
+                        <span
+                          data-testid={`training-ground-badge-${slot.slotNumber}`}
+                          className="osm-card-inset inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 font-mono-tabular text-xs font-bold text-[#F5B82E]"
+                        >
+                          <Building2 className="h-3 w-3" />
+                          Centro {getTrainingGroundBonusLabel(slot.trainingGroundLevel)}
                         </span>
                       </div>
 
@@ -645,6 +673,23 @@ export function ZeroDowntimeView({
                             </span>
                           </p>
 
+                          {session.progressPct != null && (
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                              <span className="rounded bg-[#051828]/90 px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-sky-200">
+                                Prog. +1: {session.progressPct}%
+                              </span>
+                              {isNearLevelUp(session.progressPct) && (
+                                <span
+                                  data-testid={`near-levelup-${slot.slotNumber}-${sector}`}
+                                  className="inline-flex items-center gap-0.5 rounded bg-[#FFB020]/25 border border-[#FFB020]/70 px-1.5 py-0.5 font-display text-[10px] font-extrabold tracking-wider text-[#F5B82E] uppercase"
+                                >
+                                  <TrendingUp className="h-2.5 w-2.5" />
+                                  Perto de +1!
+                                </span>
+                              )}
+                            </div>
+                          )}
+
                           {/* Large Condensed Tabular Live Timer */}
                           <p
                             data-testid={`sector-timer-${slot.slotNumber}-${sector}`}
@@ -735,6 +780,185 @@ export function ZeroDowntimeView({
                     );
                   })}
                 </div>
+
+                {/* 5th Optional Slot: Treinador Universal */}
+                {(() => {
+                  const uniSession = activeBySlotSector.get(
+                    `${slot.id}:${UNIVERSAL_SECTOR}`
+                  );
+                  const activeCoreNames = new Set(
+                    TRAINING_SECTORS.map(
+                      (sec) =>
+                        activeBySlotSector.get(`${slot.id}:${sec}`)?.playerName ??
+                        ""
+                    ).filter(Boolean)
+                  );
+                  const uniRec = recommendUniversalCandidate(
+                    slotQueue,
+                    simWindow.safeForStarters,
+                    activeCoreNames
+                  );
+
+                  if (!uniSession) {
+                    return (
+                      <div
+                        data-testid={`universal-slot-idle-${slot.slotNumber}`}
+                        className="mt-3 flex flex-col justify-between gap-2.5 rounded-xl border border-dashed border-[#F5B82E]/40 bg-[#051B2D]/65 px-4 py-3 sm:flex-row sm:items-center"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#F5B82E]/45 bg-[#F5B82E]/15 text-[#F5B82E]">
+                            <Sparkles className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-display text-xs font-extrabold tracking-wider text-[#F5B82E] uppercase">
+                              5º Slot Opcional · Treinador Universal
+                            </p>
+                            <p className="truncate text-[11px] text-sky-200/75">
+                              {uniRec.candidate
+                                ? `Sugestão livre: ${uniRec.candidate.playerName} (${uniRec.candidate.sector}, ${uniRec.candidate.playerAge}a · ${uniRec.candidate.overall} OVR)`
+                                : "Ativa quando tiveres o Treinador Universal disponível no OSM."}
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          data-testid={`activate-universal-${slot.slotNumber}`}
+                          onClick={() =>
+                            setModalContext({
+                              mode: "start",
+                              slotId: slot.id,
+                              clubName: slot.clubName,
+                              sector: UNIVERSAL_SECTOR,
+                              durationMinutes,
+                              queueCandidates: slotQueue,
+                              defaultSyncTimer: false,
+                            })
+                          }
+                          className="osm-pill-amber inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase"
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <span>Ativar Universal</span>
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  const uniEval = evaluateSessionState(
+                    uniSession,
+                    now,
+                    alertLeadMinutes
+                  );
+                  const uniExpired = uniEval.runtimeState === "IDLE_EXPIRED";
+                  const uniEnding = uniEval.runtimeState === "ENDING_SOON";
+                  const uniBarClass = uniExpired
+                    ? "bg-rose-500"
+                    : uniEnding
+                      ? "osm-progress-bar-amber"
+                      : "osm-progress-bar-amber";
+
+                  return (
+                    <article
+                      data-testid={`sector-card-${slot.slotNumber}-UNIVERSAL`}
+                      className={`mt-3 rounded-xl border p-3.5 transition ${
+                        uniExpired
+                          ? "border-rose-400/75 bg-rose-950/35"
+                          : "border-[#F5B82E]/60 bg-gradient-to-r from-[#F5B82E]/12 via-[#092F4A]/85 to-[#062338]/90"
+                      }`}
+                    >
+                      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="osm-pill-amber inline-flex items-center gap-1 rounded px-2 py-0.5 font-display text-xs font-extrabold uppercase">
+                              <Sparkles className="h-3 w-3" />
+                              5º · UNIVERSAL
+                            </span>
+                            <span className="truncate font-display text-lg font-extrabold tracking-wide text-white uppercase">
+                              {uniSession.playerName}
+                            </span>
+                            <span className="font-mono-tabular text-xs text-sky-200/80">
+                              {uniSession.playerAge}a · {uniSession.overall} OVR
+                            </span>
+                            {uniSession.progressPct != null && (
+                              <span className="rounded bg-[#051828]/90 px-1.5 py-0.5 font-mono-tabular text-[10px] font-bold text-sky-200">
+                                Prog. +1: {uniSession.progressPct}%
+                              </span>
+                            )}
+                            {isNearLevelUp(uniSession.progressPct) && (
+                              <span className="inline-flex items-center gap-0.5 rounded border border-[#FFB020]/70 bg-[#FFB020]/25 px-1.5 py-0.5 font-display text-[10px] font-extrabold tracking-wider text-[#F5B82E] uppercase">
+                                <TrendingUp className="h-2.5 w-2.5" />
+                                Perto de +1!
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="osm-progress-track mt-2 h-2 w-full">
+                            <div
+                              className={`h-full rounded-full transition-all duration-500 ${uniBarClass}`}
+                              style={{ width: `${uniEval.progressPercent}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <p
+                            data-testid={`sector-timer-${slot.slotNumber}-UNIVERSAL`}
+                            className={`font-display text-2xl leading-none font-extrabold tracking-wider font-mono-tabular ${
+                              uniExpired
+                                ? "text-rose-400"
+                                : uniEnding
+                                  ? "text-[#FFB020]"
+                                  : "text-white"
+                            }`}
+                          >
+                            {uniEval.remainingFormatted}
+                          </p>
+
+                          <div className="flex items-center gap-1.5">
+                            {uniExpired ? (
+                              <button
+                                type="button"
+                                disabled={busySessionId === uniSession.id}
+                                onClick={() => void handleRenew(uniSession.id)}
+                                className="osm-pill-amber inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase"
+                              >
+                                <RefreshCw className="h-3 w-3" />
+                                Renovar
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setModalContext({
+                                    mode: "sync-existing",
+                                    slotId: slot.id,
+                                    clubName: slot.clubName,
+                                    sector: UNIVERSAL_SECTOR,
+                                    durationMinutes: uniSession.durationMinutes,
+                                    existingSession: uniSession,
+                                  })
+                                }
+                                className="osm-pill-cyan inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase"
+                              >
+                                <Clock className="h-3 w-3" />
+                                Sincronizar
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={busySessionId === uniSession.id}
+                              onClick={() => void handleComplete(uniSession.id)}
+                              title="Concluir treino universal"
+                              className="rounded-lg border border-[#3589B8]/45 bg-[#062338] p-1.5 text-sky-200 hover:border-[#4CC827] hover:text-[#4CC827]"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })()}
               </section>
             );
           })}

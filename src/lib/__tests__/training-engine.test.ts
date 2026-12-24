@@ -5,9 +5,13 @@ import {
   formatDurationHMS,
   getDurationMinutesForMode,
   getProgressionEfficiency,
+  getTrainingGroundBonusLabel,
+  isNearLevelUp,
   recommendRotationBySector,
+  recommendUniversalCandidate,
   type QueueCandidateInput,
 } from "@/lib/training-engine";
+import { validateSingleSessionInput } from "@/lib/training-validation";
 
 describe("OSM Training Engine (Zero Downtime, Safe Window & Rotation)", () => {
   it("1. Returns exact durations for all 3 event modes (8h, 4h, 2h)", () => {
@@ -184,5 +188,67 @@ describe("OSM Training Engine (Zero Downtime, Safe Window & Rotation)", () => {
     expect(formatDurationHMS(-5000)).toBe("00:00:00");
     expect(formatDurationHMS(0)).toBe("00:00:00");
     expect(formatDurationHMS(3661_000)).toBe("01:01:01");
+  });
+
+  it("9. Detects near-level-up progressPct (>= 75%) and returns Training Ground bonus labels", () => {
+    expect(isNearLevelUp(90)).toBe(true);
+    expect(isNearLevelUp(75)).toBe(true);
+    expect(isNearLevelUp(74)).toBe(false);
+    expect(isNearLevelUp(1)).toBe(false);
+    expect(isNearLevelUp(null)).toBe(false);
+    expect(isNearLevelUp(undefined)).toBe(false);
+
+    expect(getTrainingGroundBonusLabel(0)).toContain("Nv.0");
+    expect(getTrainingGroundBonusLabel(1)).toContain("+25%");
+    expect(getTrainingGroundBonusLabel(2)).toContain("+50%");
+    expect(getTrainingGroundBonusLabel(3)).toContain("Máximo");
+  });
+
+  it("10. Recommends best free candidate for 5th Universal coach excluding active core players", () => {
+    const queue: QueueCandidateInput[] = [
+      { id: "q1", slotId: "s1", sector: "ATA", playerName: "Mendy", playerAge: 19, overall: 74, isStarter: false, priority: 1 },
+      { id: "q2", slotId: "s1", sector: "MED", playerName: "Romano", playerAge: 20, overall: 78, isStarter: true, priority: 1 },
+      { id: "q3", slotId: "s1", sector: "MED", playerName: "Liteta", playerAge: 20, overall: 72, isStarter: false, priority: 2 },
+    ];
+
+    const exclude = new Set(["Mendy"]);
+    const safeRec = recommendUniversalCandidate(queue, true, exclude);
+    expect(safeRec.candidate?.playerName).toBe("Romano");
+
+    const unsafeRec = recommendUniversalCandidate(queue, false, exclude);
+    expect(unsafeRec.candidate?.playerName).toBe("Liteta");
+    expect(unsafeRec.filteredStartersCount).toBe(1);
+  });
+
+  it("11. Validates UNIVERSAL sector and optional progressPct (0–99) cleanly", () => {
+    const valid = validateSingleSessionInput(
+      {
+        sector: "UNIVERSAL",
+        playerName: "Alessandro Romano",
+        playerAge: 20,
+        overall: 78,
+        isStarter: true,
+        progressPct: 85,
+        remainingMinutes: 348,
+      },
+      480
+    );
+    expect(valid.ok).toBe(true);
+    if (valid.ok) {
+      expect(valid.data.sector).toBe("UNIVERSAL");
+      expect(valid.data.progressPct).toBe(85);
+    }
+
+    const invalidPct = validateSingleSessionInput(
+      {
+        sector: "UNIVERSAL",
+        playerName: "Alessandro Romano",
+        playerAge: 20,
+        overall: 78,
+        progressPct: 105,
+      },
+      480
+    );
+    expect(invalidPct.ok).toBe(false);
   });
 });

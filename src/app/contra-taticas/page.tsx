@@ -15,10 +15,14 @@ import {
   Zap,
 } from "lucide-react";
 import { useSlots } from "@/context/slot-context";
-import { calculateCounterTactic } from "@/lib/tactics-engine";
+import {
+  calculateCounterTactic,
+  estimateSquadStrength,
+} from "@/lib/tactics-engine";
 import {
   OPPONENT_FORMATIONS,
   PLAY_STYLES,
+  REFEREE_OSM_LABELS,
   REFEREE_SEVERITIES,
   SQUAD_STRENGTHS,
   STADIUM_LEVELS,
@@ -108,6 +112,41 @@ export default function ContraTaticasPage() {
   const [opponentTrainingCamp, setOpponentTrainingCamp] = useState<boolean>(
     INITIAL_INPUT.opponentTrainingCamp
   );
+
+  // Optional Auto-Strength Comparator (Own vs Opponent Rating / Squad Value)
+  const [ownRatingInput, setOwnRatingInput] = useState<string>("");
+  const [oppRatingInput, setOppRatingInput] = useState<string>("");
+  const [ownValueInput, setOwnValueInput] = useState<string>("");
+  const [oppValueInput, setOppValueInput] = useState<string>("");
+
+  useEffect(() => {
+    if (!activeSlot) return;
+    if (activeSlot.overallRating != null) {
+      setOwnRatingInput(String(activeSlot.overallRating));
+    }
+    setOwnValueInput(String(activeSlot.squadValue));
+  }, [activeSlot]);
+
+  const strengthEstimate = useMemo(() => {
+    const parseNum = (v: string): number | null => {
+      const t = v.trim().replace(",", ".");
+      if (!t) return null;
+      const n = Number(t);
+      return Number.isFinite(n) && n > 0 ? n : null;
+    };
+    return estimateSquadStrength({
+      ownRating: parseNum(ownRatingInput),
+      opponentRating: parseNum(oppRatingInput),
+      ownValue: parseNum(ownValueInput),
+      opponentValue: parseNum(oppValueInput),
+    });
+  }, [ownRatingInput, oppRatingInput, ownValueInput, oppValueInput]);
+
+  useEffect(() => {
+    if (strengthEstimate) {
+      setSquadStrength(strengthEstimate.strength);
+    }
+  }, [strengthEstimate]);
 
   const [recommendation, setRecommendation] = useState<TacticalRecommendation>(
     () => calculateCounterTactic(INITIAL_INPUT)
@@ -471,6 +510,106 @@ export default function ContraTaticasPage() {
               </div>
             </div>
 
+            {/* Optional Auto-Strength Comparator (Rating / Value) */}
+            <div className="osm-card-inset space-y-2.5 rounded-xl p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-display text-xs font-bold tracking-wider text-[#F5B82E] uppercase">
+                  Auto-Força (Nota / Valor Rival)
+                </span>
+                {strengthEstimate && (
+                  <span
+                    data-testid="auto-strength-badge"
+                    className="rounded bg-[#20B0FA]/20 px-2 py-0.5 font-display text-[10px] font-extrabold tracking-wider text-[#38C4FF] uppercase"
+                  >
+                    Auto: {strengthEstimate.strength}
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label
+                    htmlFor="cmp-own-rating"
+                    className="block text-[10px] font-semibold text-sky-200/75"
+                  >
+                    Minha Nota (OVR)
+                  </label>
+                  <input
+                    id="cmp-own-rating"
+                    type="number"
+                    min="1"
+                    max="150"
+                    placeholder="79"
+                    value={ownRatingInput}
+                    onChange={(e) => setOwnRatingInput(e.target.value)}
+                    className="osm-input mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono-tabular text-xs"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="cmp-opp-rating"
+                    className="block text-[10px] font-semibold text-sky-200/75"
+                  >
+                    Nota Rival (OVR)
+                  </label>
+                  <input
+                    id="cmp-opp-rating"
+                    data-testid="opp-rating-input"
+                    type="number"
+                    min="1"
+                    max="150"
+                    placeholder="87"
+                    value={oppRatingInput}
+                    onChange={(e) => setOppRatingInput(e.target.value)}
+                    className="osm-input mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono-tabular text-xs"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="cmp-own-value"
+                    className="block text-[10px] font-semibold text-sky-200/75"
+                  >
+                    Meu Valor (M€)
+                  </label>
+                  <input
+                    id="cmp-own-value"
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    placeholder="124.0"
+                    value={ownValueInput}
+                    onChange={(e) => setOwnValueInput(e.target.value)}
+                    className="osm-input mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono-tabular text-xs"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="cmp-opp-value"
+                    className="block text-[10px] font-semibold text-sky-200/75"
+                  >
+                    Valor Rival (M€)
+                  </label>
+                  <input
+                    id="cmp-opp-value"
+                    data-testid="opp-value-input"
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    placeholder="201.0"
+                    value={oppValueInput}
+                    onChange={(e) => setOppValueInput(e.target.value)}
+                    className="osm-input mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono-tabular text-xs"
+                  />
+                </div>
+              </div>
+
+              {strengthEstimate && (
+                <p className="font-mono-tabular text-[11px] text-sky-200/80">
+                  {strengthEstimate.basis}
+                </p>
+              )}
+            </div>
+
             {/* Squad Strength Delta */}
             <div>
               <span className="flex items-center gap-1.5 font-display text-xs font-bold tracking-wider text-sky-200 uppercase">
@@ -520,6 +659,9 @@ export default function ContraTaticasPage() {
                     >
                       <span className={`h-3.5 w-3.5 rounded-full ${styles.dot} shadow`} />
                       <span className="truncate">{color}</span>
+                      <span className="w-full truncate text-center text-[9px] font-medium text-sky-200/70">
+                        {REFEREE_OSM_LABELS[color]}
+                      </span>
                     </button>
                   );
                 })}

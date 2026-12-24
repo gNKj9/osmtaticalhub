@@ -16,6 +16,7 @@ const SLOT_SELECT = {
   clubName: true,
   league: true,
   simulationTime: true,
+  trainingGroundLevel: true,
 };
 
 export async function PATCH(request: Request, context: RouteContext) {
@@ -62,6 +63,7 @@ export async function PATCH(request: Request, context: RouteContext) {
             playerAge: existing.playerAge,
             overall: existing.overall,
             isStarter: existing.isStarter,
+            progressPct: null,
             durationMinutes,
             startedAt: now,
             endsAt,
@@ -115,6 +117,21 @@ export async function PATCH(request: Request, context: RouteContext) {
       data.status = "ACTIVE";
       data.notifiedLead = false;
       data.notifiedDone = false;
+    }
+
+    if (body.progressPct !== undefined) {
+      if (body.progressPct === null || body.progressPct === "") {
+        data.progressPct = null;
+      } else {
+        const pct = Number(body.progressPct);
+        if (!Number.isInteger(pct) || pct < 0 || pct > 99) {
+          return NextResponse.json(
+            { error: "Progressão (%) deve ser um inteiro entre 0 e 99." },
+            { status: 400 }
+          );
+        }
+        data.progressPct = pct;
+      }
     }
 
     if (typeof body.notifiedLead === "boolean") {

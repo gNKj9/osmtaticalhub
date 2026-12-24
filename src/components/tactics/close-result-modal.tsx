@@ -19,6 +19,7 @@ export function CloseResultModal({
   const [goalsAgainst, setGoalsAgainst] = useState("0");
   const [shotsFor, setShotsFor] = useState("");
   const [shotsAgainst, setShotsAgainst] = useState("");
+  const [shotAccuracyFor, setShotAccuracyFor] = useState("");
   const [possessionFor, setPossessionFor] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -34,6 +35,9 @@ export function CloseResultModal({
     setShotsFor(match.shotsFor !== null ? String(match.shotsFor) : "");
     setShotsAgainst(
       match.shotsAgainst !== null ? String(match.shotsAgainst) : ""
+    );
+    setShotAccuracyFor(
+      match.shotAccuracyFor != null ? String(match.shotAccuracyFor) : ""
     );
     setPossessionFor(
       match.possessionFor !== null ? String(match.possessionFor) : ""
@@ -60,6 +64,8 @@ export function CloseResultModal({
           shotsFor: shotsFor.trim() !== "" ? Number(shotsFor) : null,
           shotsAgainst:
             shotsAgainst.trim() !== "" ? Number(shotsAgainst) : null,
+          shotAccuracyFor:
+            shotAccuracyFor.trim() !== "" ? Number(shotAccuracyFor) : null,
           possessionFor:
             possessionFor.trim() !== "" ? Number(possessionFor) : null,
           notes: notes.trim() || null,
@@ -174,7 +180,7 @@ export function CloseResultModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div>
               <label
                 htmlFor="close-shotsFor"
@@ -211,6 +217,26 @@ export function CloseResultModal({
                 placeholder="6"
                 value={shotsAgainst}
                 onChange={(e) => setShotsAgainst(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-slate-700 bg-[#090D14] px-3 py-2 font-mono-tabular text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="close-accuracy"
+                className="block text-[11px] font-medium text-slate-400"
+              >
+                Precisão (%)
+              </label>
+              <input
+                id="close-accuracy"
+                name="shotAccuracyFor"
+                type="number"
+                min="0"
+                max="100"
+                placeholder="22"
+                value={shotAccuracyFor}
+                onChange={(e) => setShotAccuracyFor(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-700 bg-[#090D14] px-3 py-2 font-mono-tabular text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
               />
             </div>

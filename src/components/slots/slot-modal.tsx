@@ -26,6 +26,14 @@ export function SlotModal({
   const [objective, setObjective] = useState("1º");
   const [squadValue, setSquadValue] = useState("");
   const [simulationTime, setSimulationTime] = useState("20:00");
+  const [clubFunds, setClubFunds] = useState("");
+  const [overallRating, setOverallRating] = useState("");
+  const [gkRating, setGkRating] = useState("");
+  const [defRating, setDefRating] = useState("");
+  const [midRating, setMidRating] = useState("");
+  const [attRating, setAttRating] = useState("");
+  const [pitchLevel, setPitchLevel] = useState("0");
+  const [trainingGroundLevel, setTrainingGroundLevel] = useState("1");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -38,12 +46,40 @@ export function SlotModal({
       setObjective(editingSlot.objective);
       setSquadValue(String(editingSlot.squadValue));
       setSimulationTime(editingSlot.simulationTime);
+      setClubFunds(
+        editingSlot.clubFunds != null ? String(editingSlot.clubFunds) : ""
+      );
+      setOverallRating(
+        editingSlot.overallRating != null ? String(editingSlot.overallRating) : ""
+      );
+      setGkRating(
+        editingSlot.gkRating != null ? String(editingSlot.gkRating) : ""
+      );
+      setDefRating(
+        editingSlot.defRating != null ? String(editingSlot.defRating) : ""
+      );
+      setMidRating(
+        editingSlot.midRating != null ? String(editingSlot.midRating) : ""
+      );
+      setAttRating(
+        editingSlot.attRating != null ? String(editingSlot.attRating) : ""
+      );
+      setPitchLevel(String(editingSlot.pitchLevel ?? 0));
+      setTrainingGroundLevel(String(editingSlot.trainingGroundLevel ?? 1));
     } else {
       setClubName("");
       setLeague("");
       setObjective("1º");
       setSquadValue("");
       setSimulationTime("20:00");
+      setClubFunds("");
+      setOverallRating("");
+      setGkRating("");
+      setDefRating("");
+      setMidRating("");
+      setAttRating("");
+      setPitchLevel("0");
+      setTrainingGroundLevel("1");
     }
   }, [open, editingSlot]);
 
@@ -61,6 +97,19 @@ export function SlotModal({
 
     try {
       setSubmitting(true);
+      const parseOptInt = (v: string): number | null => {
+        const trimmed = v.trim();
+        if (!trimmed) return null;
+        const n = Number(trimmed);
+        return Number.isInteger(n) ? n : null;
+      };
+      const parseOptFloat = (v: string): number | null => {
+        const trimmed = v.trim();
+        if (!trimmed) return null;
+        const n = Number(trimmed.replace(",", "."));
+        return Number.isFinite(n) ? n : null;
+      };
+
       await onSubmit(
         {
           ...(defaultSlotNumber !== undefined && !editingSlot
@@ -71,6 +120,14 @@ export function SlotModal({
           objective: objective.trim(),
           squadValue: numericValue,
           simulationTime: simulationTime.trim(),
+          clubFunds: parseOptFloat(clubFunds),
+          overallRating: parseOptInt(overallRating),
+          gkRating: parseOptInt(gkRating),
+          defRating: parseOptInt(defRating),
+          midRating: parseOptInt(midRating),
+          attRating: parseOptInt(attRating),
+          pitchLevel: Number(pitchLevel) || 0,
+          trainingGroundLevel: Number(trainingGroundLevel) || 1,
         },
         editingSlot?.id
       );
@@ -89,7 +146,7 @@ export function SlotModal({
       aria-labelledby="slot-modal-title"
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
     >
-      <div className="osm-card w-full max-w-md rounded-b-none p-5 sm:rounded-xl sm:p-6">
+      <div className="osm-card max-h-[92vh] w-full max-w-md overflow-y-auto rounded-b-none p-5 sm:rounded-xl sm:p-6">
         <div className="flex items-center justify-between border-b border-[#3589B8]/35 pb-3.5">
           <div>
             <h2
@@ -232,6 +289,122 @@ export function SlotModal({
                 onChange={(e) => setSimulationTime(e.target.value)}
                 className="osm-input mt-1.5 w-full rounded-xl px-3.5 py-2.5 font-mono-tabular text-sm"
               />
+            </div>
+          </div>
+
+          {/* Optional OSM Details: Funds, Sector Ratings & Stadium */}
+          <div className="osm-card-inset space-y-3 rounded-xl p-3">
+            <p className="font-display text-xs font-bold tracking-wider text-[#F5B82E] uppercase">
+              Dados OSM Opcionais (Fundos, Notas & Estádio)
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label
+                  htmlFor="clubFunds"
+                  className="block text-[11px] font-semibold text-sky-200/80"
+                >
+                  Fundos Clube (M€)
+                </label>
+                <input
+                  id="clubFunds"
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  placeholder="3.4"
+                  value={clubFunds}
+                  onChange={(e) => setClubFunds(e.target.value)}
+                  className="osm-input mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono-tabular text-xs"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="overallRating"
+                  className="block text-[11px] font-semibold text-sky-200/80"
+                >
+                  Nota Geral (OVR)
+                </label>
+                <input
+                  id="overallRating"
+                  type="number"
+                  min="1"
+                  max="150"
+                  placeholder="79"
+                  value={overallRating}
+                  onChange={(e) => setOverallRating(e.target.value)}
+                  className="osm-input mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono-tabular text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              {[
+                { id: "gkRating", label: "GR", val: gkRating, set: setGkRating },
+                { id: "defRating", label: "DEF", val: defRating, set: setDefRating },
+                { id: "midRating", label: "MÉD", val: midRating, set: setMidRating },
+                { id: "attRating", label: "ATA", val: attRating, set: setAttRating },
+              ].map((r) => (
+                <div key={r.id}>
+                  <label
+                    htmlFor={r.id}
+                    className="block text-[10px] font-bold tracking-wider text-sky-200/75 uppercase"
+                  >
+                    {r.label}
+                  </label>
+                  <input
+                    id={r.id}
+                    type="number"
+                    min="1"
+                    max="150"
+                    placeholder="80"
+                    value={r.val}
+                    onChange={(e) => r.set(e.target.value)}
+                    className="osm-input mt-1 w-full rounded-lg px-2 py-1.5 font-mono-tabular text-xs"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label
+                  htmlFor="pitchLevel"
+                  className="block text-[11px] font-semibold text-sky-200/80"
+                >
+                  Estádio: Campo (0–3)
+                </label>
+                <select
+                  id="pitchLevel"
+                  value={pitchLevel}
+                  onChange={(e) => setPitchLevel(e.target.value)}
+                  className="osm-input mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono-tabular text-xs"
+                >
+                  {[0, 1, 2, 3].map((lvl) => (
+                    <option key={lvl} value={lvl} className="bg-[#062338]">
+                      Nível {lvl}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label
+                  htmlFor="trainingGroundLevel"
+                  className="block text-[11px] font-semibold text-sky-200/80"
+                >
+                  Centro Treinos (0–3)
+                </label>
+                <select
+                  id="trainingGroundLevel"
+                  value={trainingGroundLevel}
+                  onChange={(e) => setTrainingGroundLevel(e.target.value)}
+                  className="osm-input mt-1 w-full rounded-lg px-2.5 py-1.5 font-mono-tabular text-xs"
+                >
+                  {[0, 1, 2, 3].map((lvl) => (
+                    <option key={lvl} value={lvl} className="bg-[#062338]">
+                      Nível {lvl}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 

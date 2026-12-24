@@ -50,6 +50,14 @@ export const REFEREE_SEVERITIES = [
 ] as const;
 export type RefereeSeverity = (typeof REFEREE_SEVERITIES)[number];
 
+export const REFEREE_OSM_LABELS: Record<RefereeSeverity, string> = {
+  Verde: "Permissivo",
+  Azul: "Brando",
+  Amarelo: "Médio",
+  Laranja: "Rigoroso",
+  Vermelho: "Muito rigoroso",
+};
+
 export type AggressionLevel = "Cuidadoso" | "Normal" | "Agressivo" | "Bruto";
 export type MarkingType = "Zona" | "Homem";
 

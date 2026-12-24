@@ -1,8 +1,10 @@
 import {
+  ALL_TRAINING_SECTORS,
   TRAINING_EVENT_MODES,
   TRAINING_SECTORS,
   type TrainingEventMode,
   type TrainingSector,
+  type TrainingSessionSector,
 } from "@/lib/training-engine";
 
 export const TRAINING_SESSION_STATUSES = [
@@ -18,6 +20,7 @@ export interface TrainingSlotSummary {
   clubName: string;
   league: string;
   simulationTime: string;
+  trainingGroundLevel?: number;
 }
 
 export interface TrainingSessionDTO {
@@ -26,11 +29,12 @@ export interface TrainingSessionDTO {
   slot?: TrainingSlotSummary;
   createdAt: string;
   updatedAt: string;
-  sector: TrainingSector;
+  sector: TrainingSessionSector;
   playerName: string;
   playerAge: number;
   overall: number;
   isStarter: boolean;
+  progressPct?: number | null;
   durationMinutes: number;
   startedAt: string;
   endsAt: string;
@@ -62,11 +66,12 @@ export interface TrainingConfigDTO {
 }
 
 export interface ValidatedSessionInput {
-  sector: TrainingSector;
+  sector: TrainingSessionSector;
   playerName: string;
   playerAge: number;
   overall: number;
   isStarter: boolean;
+  progressPct?: number | null;
   remainingMinutes?: number;
 }
 
@@ -97,8 +102,11 @@ export function validateSingleSessionInput(
   raw: Record<string, unknown>,
   maxDurationMinutes: number
 ): { ok: true; data: ValidatedSessionInput } | { ok: false; error: string } {
-  if (!isIncluded(TRAINING_SECTORS, raw.sector)) {
-    return { ok: false, error: "Setor inválido (ATA, MED, DEF ou GR)." };
+  if (!isIncluded(ALL_TRAINING_SECTORS, raw.sector)) {
+    return {
+      ok: false,
+      error: "Setor inválido (ATA, MED, DEF, GR ou UNIVERSAL).",
+    };
   }
 
   if (
@@ -118,6 +126,22 @@ export function validateSingleSessionInput(
   if (!ovrCheck.ok) return ovrCheck;
 
   const isStarter = typeof raw.isStarter === "boolean" ? raw.isStarter : false;
+
+  let progressPct: number | null | undefined;
+  if (raw.progressPct !== undefined) {
+    if (raw.progressPct === null || raw.progressPct === "") {
+      progressPct = null;
+    } else {
+      const pctCheck = parseIntRange(
+        raw.progressPct,
+        0,
+        99,
+        "Progressão (%)"
+      );
+      if (!pctCheck.ok) return pctCheck;
+      progressPct = pctCheck.value;
+    }
+  }
 
   let remainingMinutes: number | undefined;
   if (
@@ -143,6 +167,7 @@ export function validateSingleSessionInput(
       playerAge: ageCheck.value,
       overall: ovrCheck.value,
       isStarter,
+      ...(progressPct !== undefined ? { progressPct } : {}),
       ...(remainingMinutes !== undefined ? { remainingMinutes } : {}),
     },
   };

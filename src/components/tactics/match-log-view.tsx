@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { MatchLogDTO, SourcePreset } from "@/lib/match-validation";
 import type { SlotDTO } from "@/lib/slot-validation";
+import { REFEREE_OSM_LABELS, type RefereeSeverity } from "@/lib/tactics-types";
 import { CloseResultModal } from "@/components/tactics/close-result-modal";
 
 interface MatchLogViewProps {
@@ -339,6 +340,18 @@ export function MatchLogView({
                   </span>
                   <span className="osm-card-inset rounded-md px-2 py-0.5 text-sky-200/85">
                     Árbitro: {match.refereeColor}
+                    {REFEREE_OSM_LABELS[match.refereeColor as RefereeSeverity]
+                      ? ` · ${REFEREE_OSM_LABELS[match.refereeColor as RefereeSeverity]}`
+                      : ""}
+                  </span>
+                  <span
+                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                      match.isHumanOpponent === false
+                        ? "border border-slate-500/45 bg-slate-800/70 text-slate-300"
+                        : "border border-[#20B0FA]/45 bg-[#20B0FA]/15 text-[#7AD8FF]"
+                    }`}
+                  >
+                    {match.isHumanOpponent === false ? "Bot/CPU" : "Humano"}
                   </span>
                   {match.usedCamp && (
                     <span className="inline-flex items-center gap-1 rounded-md border border-[#4CC827]/45 bg-[#4CC827]/15 px-2 py-0.5 text-[#9CF881]">
@@ -360,6 +373,11 @@ export function MatchLogView({
                   {match.possessionFor !== null && (
                     <span className="osm-card-inset rounded-md px-2 py-0.5 font-mono-tabular text-[#38C4FF]">
                       Posse: {match.possessionFor}%
+                    </span>
+                  )}
+                  {match.shotAccuracyFor != null && (
+                    <span className="osm-card-inset rounded-md px-2 py-0.5 font-mono-tabular text-[#F5B82E]">
+                      Precisão: {match.shotAccuracyFor}%
                     </span>
                   )}
                 </div>

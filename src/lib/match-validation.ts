@@ -52,6 +52,7 @@ export interface MatchLogDTO {
   strengthDiff: string;
   refereeColor: string;
   opponentCamp: boolean;
+  isHumanOpponent?: boolean;
 
   usedFormation: string;
   usedStyle: string;
@@ -69,6 +70,7 @@ export interface MatchLogDTO {
   goalsAgainst: number | null;
   shotsFor: number | null;
   shotsAgainst: number | null;
+  shotAccuracyFor?: number | null;
   possessionFor: number | null;
   notes: string | null;
 }
@@ -85,6 +87,7 @@ export interface MatchLogCreatePayload {
   strengthDiff: SquadStrength;
   refereeColor: RefereeSeverity;
   opponentCamp: boolean;
+  isHumanOpponent?: boolean;
 
   usedFormation: Formation;
   usedStyle: PlayStyle;
@@ -102,6 +105,7 @@ export interface MatchLogCreatePayload {
   goalsAgainst?: number | null;
   shotsFor?: number | null;
   shotsAgainst?: number | null;
+  shotAccuracyFor?: number | null;
   possessionFor?: number | null;
   notes?: string | null;
 }
@@ -296,6 +300,17 @@ export function validateMatchCreate(
   );
   if (!possessionCheck.ok) return possessionCheck;
 
+  const accuracyCheck = parseOptionalInt(
+    body.shotAccuracyFor,
+    0,
+    100,
+    "Precisão de remate (%)"
+  );
+  if (!accuracyCheck.ok) return accuracyCheck;
+
+  const isHumanOpponent =
+    typeof body.isHumanOpponent === "boolean" ? body.isHumanOpponent : true;
+
   const notes =
     typeof body.notes === "string" && body.notes.trim().length > 0
       ? body.notes.trim().slice(0, 500)
@@ -314,6 +329,7 @@ export function validateMatchCreate(
       strengthDiff: body.strengthDiff,
       refereeColor: body.refereeColor,
       opponentCamp: body.opponentCamp,
+      isHumanOpponent,
       usedFormation: body.usedFormation,
       usedStyle: body.usedStyle,
       usedMarking: body.usedMarking,
@@ -329,6 +345,7 @@ export function validateMatchCreate(
       goalsAgainst: status === "PENDING" ? null : goalsAgainstCheck.value,
       shotsFor: status === "PENDING" ? null : shotsForCheck.value,
       shotsAgainst: status === "PENDING" ? null : shotsAgainstCheck.value,
+      shotAccuracyFor: status === "PENDING" ? null : accuracyCheck.value,
       possessionFor: status === "PENDING" ? null : possessionCheck.value,
       notes,
     },
@@ -532,6 +549,24 @@ export function validateMatchUpdate(
     data.possessionFor = check.value;
   }
 
+  if (body.shotAccuracyFor !== undefined) {
+    const check = parseOptionalInt(
+      body.shotAccuracyFor,
+      0,
+      100,
+      "Precisão de remate (%)"
+    );
+    if (!check.ok) return check;
+    data.shotAccuracyFor = check.value;
+  }
+
+  if (body.isHumanOpponent !== undefined) {
+    if (typeof body.isHumanOpponent !== "boolean") {
+      return { ok: false, error: "Campo adversário humano/bot inválido." };
+    }
+    data.isHumanOpponent = body.isHumanOpponent;
+  }
+
   if (body.notes !== undefined) {
     data.notes =
       typeof body.notes === "string" && body.notes.trim().length > 0
@@ -544,6 +579,7 @@ export function validateMatchUpdate(
     data.goalsAgainst = null;
     data.shotsFor = null;
     data.shotsAgainst = null;
+    data.shotAccuracyFor = null;
     data.possessionFor = null;
   }
 

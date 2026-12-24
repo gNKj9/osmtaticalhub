@@ -17,6 +17,7 @@ import {
 import type { MatchLogDTO } from "@/lib/match-validation";
 import type { SlotDTO } from "@/lib/slot-validation";
 import {
+  computeExtraMetaStats,
   computeMetaAnalytics,
   filterMatchesForMeta,
   type ConfidenceLevel,
@@ -62,6 +63,11 @@ export function MetaLabView({
 
   const analytics = useMemo(
     () => computeMetaAnalytics(filteredMatches),
+    [filteredMatches]
+  );
+
+  const extraStats = useMemo(
+    () => computeExtraMetaStats(filteredMatches),
     [filteredMatches]
   );
 
@@ -150,6 +156,9 @@ export function MetaLabView({
           </p>
           <p className="mt-1 font-mono-tabular text-[11px] text-sky-200/75">
             {summary.wins}V · {summary.draws}E · {summary.losses}D
+            {extraStats.botMatches > 0 && extraStats.humanWinRate !== null
+              ? ` · Hum ${extraStats.humanWinRate.toFixed(0)}%`
+              : ""}
           </p>
         </div>
 
@@ -200,8 +209,11 @@ export function MetaLabView({
           </p>
           <p className="mt-1 font-mono-tabular text-[11px] text-sky-200/75">
             {summary.avgShotsFor !== null && summary.avgShotsAgainst !== null
-              ? `Remates ${summary.avgShotsFor.toFixed(1)} – ${summary.avgShotsAgainst.toFixed(1)}`
+              ? `Remates ${summary.avgShotsFor.toFixed(1)}–${summary.avgShotsAgainst.toFixed(1)}`
               : "Sem dados de remates"}
+            {extraStats.avgShotAccuracyFor !== null
+              ? ` · Prec. ${extraStats.avgShotAccuracyFor.toFixed(0)}%`
+              : ""}
           </p>
         </div>
       </section>

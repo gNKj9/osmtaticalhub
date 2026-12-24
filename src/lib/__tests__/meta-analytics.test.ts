@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeExtraMetaStats,
   computeMetaAnalytics,
   filterMatchesForMeta,
   getConfidenceLevel,
@@ -25,8 +26,13 @@ function makeMatch(
     shotsFor: overrides.shotsFor !== undefined ? overrides.shotsFor : 12,
     shotsAgainst:
       overrides.shotsAgainst !== undefined ? overrides.shotsAgainst : 5,
+    shotAccuracyFor:
+      overrides.shotAccuracyFor !== undefined ? overrides.shotAccuracyFor : null,
     possessionFor:
       overrides.possessionFor !== undefined ? overrides.possessionFor : 58,
+    ...(overrides.isHumanOpponent !== undefined
+      ? { isHumanOpponent: overrides.isHumanOpponent }
+      : {}),
   };
 }
 
@@ -364,5 +370,35 @@ describe("OSM Meta Analytics Engine", () => {
     expect(upgrade?.observedTactic).toBe("4-4-2B · Jogo de Passes");
     expect(warning?.status).toBe("warning");
     expect(warning?.observedWinRate).toBe(0);
+  });
+
+  it("8. Computes extra Meta stats (shot accuracy average and Human vs Bot win rates)", () => {
+    const matches: AnalyticsMatchRecord[] = [
+      makeMatch({
+        goalsFor: 2,
+        goalsAgainst: 1,
+        shotAccuracyFor: 25,
+        isHumanOpponent: true,
+      }),
+      makeMatch({
+        goalsFor: 0,
+        goalsAgainst: 1,
+        shotAccuracyFor: 15,
+        isHumanOpponent: true,
+      }),
+      makeMatch({
+        goalsFor: 4,
+        goalsAgainst: 0,
+        shotAccuracyFor: 35,
+        isHumanOpponent: false,
+      }),
+    ];
+
+    const extra = computeExtraMetaStats(matches);
+    expect(extra.avgShotAccuracyFor).toBe(25);
+    expect(extra.humanMatches).toBe(2);
+    expect(extra.humanWinRate).toBe(50);
+    expect(extra.botMatches).toBe(1);
+    expect(extra.botWinRate).toBe(100);
   });
 });

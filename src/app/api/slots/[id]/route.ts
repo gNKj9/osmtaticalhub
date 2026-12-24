@@ -53,6 +53,30 @@ export async function PATCH(request: Request, context: RouteContext) {
           ...(validation.data.isActive !== undefined && {
             isActive: validation.data.isActive,
           }),
+          ...(validation.data.clubFunds !== undefined && {
+            clubFunds: validation.data.clubFunds,
+          }),
+          ...(validation.data.overallRating !== undefined && {
+            overallRating: validation.data.overallRating,
+          }),
+          ...(validation.data.attRating !== undefined && {
+            attRating: validation.data.attRating,
+          }),
+          ...(validation.data.midRating !== undefined && {
+            midRating: validation.data.midRating,
+          }),
+          ...(validation.data.defRating !== undefined && {
+            defRating: validation.data.defRating,
+          }),
+          ...(validation.data.gkRating !== undefined && {
+            gkRating: validation.data.gkRating,
+          }),
+          ...(validation.data.pitchLevel !== undefined && {
+            pitchLevel: validation.data.pitchLevel,
+          }),
+          ...(validation.data.trainingGroundLevel !== undefined && {
+            trainingGroundLevel: validation.data.trainingGroundLevel,
+          }),
         },
       });
     });

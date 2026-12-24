@@ -21,7 +21,9 @@ export interface AnalyticsMatchRecord {
   goalsAgainst: number | null;
   shotsFor: number | null;
   shotsAgainst: number | null;
+  shotAccuracyFor?: number | null;
   possessionFor: number | null;
+  isHumanOpponent?: boolean;
 }
 
 export interface MetaFilterOptions {
@@ -464,5 +466,49 @@ export function computeMetaAnalytics(
     hotTactics,
     lowPerformanceAlerts,
     calibrationSuggestions,
+  };
+}
+
+export interface ExtraMetaStats {
+  avgShotAccuracyFor: number | null;
+  humanMatches: number;
+  humanWinRate: number | null;
+  botMatches: number;
+  botWinRate: number | null;
+}
+
+export function computeExtraMetaStats(
+  matches: readonly AnalyticsMatchRecord[]
+): ExtraMetaStats {
+  const completed = matches.filter(isCompletedWithScore);
+  let accSum = 0;
+  let accCount = 0;
+  let humanWins = 0;
+  let humanTotal = 0;
+  let botWins = 0;
+  let botTotal = 0;
+
+  for (const m of completed) {
+    if (typeof m.shotAccuracyFor === "number") {
+      accSum += m.shotAccuracyFor;
+      accCount += 1;
+    }
+    const isHuman = m.isHumanOpponent !== false;
+    const isWin = m.goalsFor > m.goalsAgainst;
+    if (isHuman) {
+      humanTotal += 1;
+      if (isWin) humanWins += 1;
+    } else {
+      botTotal += 1;
+      if (isWin) botWins += 1;
+    }
+  }
+
+  return {
+    avgShotAccuracyFor: accCount > 0 ? round1(accSum / accCount) : null,
+    humanMatches: humanTotal,
+    humanWinRate: humanTotal > 0 ? pct(humanWins, humanTotal) : null,
+    botMatches: botTotal,
+    botWinRate: botTotal > 0 ? pct(botWins, botTotal) : null,
   };
 }

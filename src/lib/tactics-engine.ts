@@ -2,6 +2,7 @@ import defaultMatrixJson from "@/config/tactics-matrix.json";
 import type {
   AppliedModifiers,
   LineInstructions,
+  SquadStrength,
   TacticalInput,
   TacticalRecommendation,
   TacticalSliders,
@@ -335,5 +336,80 @@ export function calculateCounterTactic(
     offensive,
     alerts,
     appliedModifiers,
+  };
+}
+
+export interface SquadStrengthEstimateInput {
+  ownRating?: number | null;
+  opponentRating?: number | null;
+  ownValue?: number | null;
+  opponentValue?: number | null;
+}
+
+export interface SquadStrengthEstimateResult {
+  strength: SquadStrength;
+  basis: string;
+}
+
+export function estimateSquadStrength(
+  params: SquadStrengthEstimateInput
+): SquadStrengthEstimateResult | null {
+  const hasRatings =
+    typeof params.ownRating === "number" &&
+    Number.isFinite(params.ownRating) &&
+    params.ownRating > 0 &&
+    typeof params.opponentRating === "number" &&
+    Number.isFinite(params.opponentRating) &&
+    params.opponentRating > 0;
+
+  const hasValues =
+    typeof params.ownValue === "number" &&
+    Number.isFinite(params.ownValue) &&
+    params.ownValue > 0 &&
+    typeof params.opponentValue === "number" &&
+    Number.isFinite(params.opponentValue) &&
+    params.opponentValue > 0;
+
+  if (!hasRatings && !hasValues) {
+    return null;
+  }
+
+  if (hasRatings) {
+    const ownR = params.ownRating!;
+    const oppR = params.opponentRating!;
+    const diff = ownR - oppR;
+
+    let strength: SquadStrength = "Equilibrado";
+    if (diff >= 10) strength = "Muito Superior";
+    else if (diff >= 4) strength = "Superior";
+    else if (diff <= -10) strength = "Muito Inferior";
+    else if (diff <= -4) strength = "Inferior";
+
+    const signedDiff = diff > 0 ? `+${diff}` : String(diff);
+    const valueNote = hasValues
+      ? ` · Plantel ${params.ownValue!.toFixed(1)}M€ vs ${params.opponentValue!.toFixed(1)}M€`
+      : "";
+
+    return {
+      strength,
+      basis: `Nota ${ownR} vs ${oppR} (${signedDiff})${valueNote}`,
+    };
+  }
+
+  const ownV = params.ownValue!;
+  const oppV = params.opponentValue!;
+  const ratio = ownV / oppV;
+
+  let strength: SquadStrength = "Equilibrado";
+  if (ratio >= 1.65) strength = "Muito Superior";
+  else if (ratio >= 1.2) strength = "Superior";
+  else if (ratio <= 0.6) strength = "Muito Inferior";
+  else if (ratio <= 0.82) strength = "Inferior";
+
+  return {
+    strength,
+    basis: `Valor ${ownV.toFixed(1)}M€ vs ${oppV.toFixed(1)}M€ (${Math.round(
+      ratio * 100
+    )}%)`,
   };
 }

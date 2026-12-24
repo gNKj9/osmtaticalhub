@@ -53,11 +53,13 @@ export function LogMatchModal({
   const [opponentName, setOpponentName] = useState("");
   const [matchDate, setMatchDate] = useState(getTodayDateString());
   const [usedCamp, setUsedCamp] = useState(false);
+  const [isHumanOpponent, setIsHumanOpponent] = useState(true);
   const [status, setStatus] = useState<MatchStatus>("PENDING");
   const [goalsFor, setGoalsFor] = useState("2");
   const [goalsAgainst, setGoalsAgainst] = useState("0");
   const [shotsFor, setShotsFor] = useState("");
   const [shotsAgainst, setShotsAgainst] = useState("");
+  const [shotAccuracyFor, setShotAccuracyFor] = useState("");
   const [possessionFor, setPossessionFor] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -70,11 +72,13 @@ export function LogMatchModal({
     setOpponentName("");
     setMatchDate(getTodayDateString());
     setUsedCamp(false);
+    setIsHumanOpponent(true);
     setStatus("PENDING");
     setGoalsFor("2");
     setGoalsAgainst("0");
     setShotsFor("");
     setShotsAgainst("");
+    setShotAccuracyFor("");
     setPossessionFor("");
     setNotes("");
   }, [open, activeSlot, slots]);
@@ -102,6 +106,7 @@ export function LogMatchModal({
       strengthDiff: draft.input.squadStrength,
       refereeColor: draft.input.refereeSeverity,
       opponentCamp: draft.input.opponentTrainingCamp,
+      isHumanOpponent,
       usedFormation: draft.setup.formation,
       usedStyle: draft.setup.playStyle,
       usedMarking: draft.setup.marking,
@@ -120,6 +125,8 @@ export function LogMatchModal({
             shotsFor: shotsFor.trim() !== "" ? Number(shotsFor) : null,
             shotsAgainst:
               shotsAgainst.trim() !== "" ? Number(shotsAgainst) : null,
+            shotAccuracyFor:
+              shotAccuracyFor.trim() !== "" ? Number(shotAccuracyFor) : null,
             possessionFor:
               possessionFor.trim() !== "" ? Number(possessionFor) : null,
           }
@@ -330,33 +337,58 @@ export function LogMatchModal({
               />
             </div>
 
-            {/* Own Training Camp toggle */}
-            <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-[#090F17] px-3.5 py-2.5">
-              <span className="flex items-center gap-2 text-xs font-medium text-slate-300">
-                <Flame
-                  className={`h-4 w-4 ${
-                    usedCamp ? "text-emerald-400" : "text-slate-500"
+            {/* Own Training Camp & Human vs Bot toggles */}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-[#090F17] px-3 py-2.5">
+                <span className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
+                  <Flame
+                    className={`h-4 w-4 ${
+                      usedCamp ? "text-emerald-400" : "text-slate-500"
+                    }`}
+                  />
+                  Meu Estágio
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={usedCamp}
+                  onClick={() => setUsedCamp((v) => !v)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition ${
+                    usedCamp
+                      ? "border-emerald-400 bg-emerald-500"
+                      : "border-slate-700 bg-slate-800"
                   }`}
-                />
-                Usei Estágio neste jogo
-              </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={usedCamp}
-                onClick={() => setUsedCamp((v) => !v)}
-                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition ${
-                  usedCamp
-                    ? "border-emerald-400 bg-emerald-500"
-                    : "border-slate-700 bg-slate-800"
-                }`}
-              >
-                <span
-                  className={`inline-block h-4 w-4 rounded-full bg-slate-950 transition-transform ${
-                    usedCamp ? "translate-x-5" : "translate-x-1"
+                >
+                  <span
+                    className={`inline-block h-4 w-4 rounded-full bg-slate-950 transition-transform ${
+                      usedCamp ? "translate-x-5" : "translate-x-1"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-[#090F17] px-3 py-2.5">
+                <span className="text-xs font-medium text-slate-300">
+                  Rival: {isHumanOpponent ? "Humano" : "Bot / CPU"}
+                </span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isHumanOpponent}
+                  onClick={() => setIsHumanOpponent((v) => !v)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition ${
+                    isHumanOpponent
+                      ? "border-sky-400 bg-sky-500"
+                      : "border-slate-700 bg-slate-800"
                   }`}
-                />
-              </button>
+                >
+                  <span
+                    className={`inline-block h-4 w-4 rounded-full bg-slate-950 transition-transform ${
+                      isHumanOpponent ? "translate-x-5" : "translate-x-1"
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
 
             {/* Score & Stats if COMPLETED */}
@@ -404,7 +436,7 @@ export function LogMatchModal({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <div>
                     <label
                       htmlFor="log-shotsFor"
@@ -438,6 +470,24 @@ export function LogMatchModal({
                       placeholder="—"
                       value={shotsAgainst}
                       onChange={(e) => setShotsAgainst(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-[#090D14] px-2.5 py-1.5 font-mono-tabular text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="log-accuracy"
+                      className="block text-[11px] text-slate-400"
+                    >
+                      Precisão (%)
+                    </label>
+                    <input
+                      id="log-accuracy"
+                      type="number"
+                      min="0"
+                      max="100"
+                      placeholder="24"
+                      value={shotAccuracyFor}
+                      onChange={(e) => setShotAccuracyFor(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-slate-700 bg-[#090D14] px-2.5 py-1.5 font-mono-tabular text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
                     />
                   </div>

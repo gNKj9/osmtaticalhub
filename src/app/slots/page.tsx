@@ -1,12 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Plus, Swords, Trophy } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  FileJson,
+  Plus,
+  Swords,
+  Trophy,
+} from "lucide-react";
 import { useSlots } from "@/context/slot-context";
 import { MAX_SLOTS, type SlotDTO, type SlotPayload } from "@/lib/slot-validation";
 import { SlotCard } from "@/components/slots/slot-card";
 import { SlotModal } from "@/components/slots/slot-modal";
+import {
+  ImportSnapshotModal,
+  type SnapshotImportSummary,
+} from "@/components/slots/import-snapshot-modal";
 import {
   ClubShield,
   TrainingConeIcon,
@@ -38,6 +49,7 @@ export default function SlotsPage() {
     activeSlot,
     loading,
     error,
+    refreshSlots,
     createSlot,
     updateSlot,
     deleteSlot,
@@ -45,6 +57,8 @@ export default function SlotsPage() {
   } = useSlots();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importNotice, setImportNotice] = useState<string | null>(null);
   const [editingSlot, setEditingSlot] = useState<SlotDTO | null>(null);
   const [targetSlotNumber, setTargetSlotNumber] = useState<number | undefined>(
     undefined
@@ -63,32 +77,33 @@ export default function SlotsPage() {
     return () => clearInterval(tick);
   }, []);
 
-  useEffect(() => {
-    async function loadDashboardSummaries() {
-      try {
-        const [trRes, mRes, tfRes] = await Promise.all([
-          fetch("/api/trainings?status=ACTIVE", { cache: "no-store" }),
-          fetch("/api/matches", { cache: "no-store" }),
-          fetch("/api/transfers", { cache: "no-store" }),
-        ]);
-        if (trRes.ok) {
-          const d = (await trRes.json()) as { sessions: TrainingSessionDTO[] };
-          setSessions(d.sessions);
-        }
-        if (mRes.ok) {
-          const d = (await mRes.json()) as { matches: MatchLogDTO[] };
-          setMatches(d.matches);
-        }
-        if (tfRes.ok) {
-          const d = (await tfRes.json()) as { trades: TransferTradeDTO[] };
-          setTrades(d.trades);
-        }
-      } catch {
-        // Non-blocking dashboard summary fetch
+  const loadDashboardSummaries = useCallback(async () => {
+    try {
+      const [trRes, mRes, tfRes] = await Promise.all([
+        fetch("/api/trainings?status=ACTIVE", { cache: "no-store" }),
+        fetch("/api/matches", { cache: "no-store" }),
+        fetch("/api/transfers", { cache: "no-store" }),
+      ]);
+      if (trRes.ok) {
+        const d = (await trRes.json()) as { sessions: TrainingSessionDTO[] };
+        setSessions(d.sessions);
       }
+      if (mRes.ok) {
+        const d = (await mRes.json()) as { matches: MatchLogDTO[] };
+        setMatches(d.matches);
+      }
+      if (tfRes.ok) {
+        const d = (await tfRes.json()) as { trades: TransferTradeDTO[] };
+        setTrades(d.trades);
+      }
+    } catch {
+      // Non-blocking dashboard summary fetch
     }
-    void loadDashboardSummaries();
   }, []);
+
+  useEffect(() => {
+    void loadDashboardSummaries();
+  }, [loadDashboardSummaries]);
 
   const slotMap = new Map(slots.map((s) => [s.slotNumber, s]));
   const totalSquadValue = slots.reduce((sum, s) => sum + s.squadValue, 0);
@@ -120,10 +135,16 @@ export default function SlotsPage() {
       }
     }
 
+    const hasUniversal = scoped.some((s) => s.sector === "UNIVERSAL");
+    const coreCount = scoped.filter((s) => s.sector !== "UNIVERSAL").length;
+
     return {
       activeCount: scoped.length,
+      coreCount,
+      hasUniversal,
+      maxDisplay: hasUniversal ? 5 : 4,
       expiredCount: expired,
-      hasIdle: scoped.length < 4 || expired > 0,
+      hasIdle: coreCount < 4 || expired > 0,
       soonestFormatted:
         soonestMs < Number.POSITIVE_INFINITY ? soonestFormatted : null,
     };
@@ -195,6 +216,23 @@ export default function SlotsPage() {
     }
   }
 
+  async function handleImported(summary: SnapshotImportSummary) {
+    await Promise.all([refreshSlots(), loadDashboardSummaries()]);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("osm:trainings-changed"));
+    }
+    const parts = [
+      `${summary.clubName} (Slot ${summary.slotNumber})`,
+      `${summary.trainingsCount} treinos`,
+      `${summary.queueCount} na fila`,
+      `${summary.transfersCount} mercado`,
+    ];
+    if (summary.nextMatchScheduled && summary.nextMatchOpponent) {
+      parts.push(`Próx. jogo vs ${summary.nextMatchOpponent}`);
+    }
+    setImportNotice(`Snapshot importado: ${parts.join(" · ")}.`);
+  }
+
   async function handleDelete(slot: SlotDTO) {
     try {
       setActionBusy(true);
@@ -233,6 +271,46 @@ export default function SlotsPage() {
                   ? `${activeSlot.league} · Objetivo ${formatObjective(activeSlot.objective)}`
                   : "Cria o teu primeiro clube para ativar o painel Matchday"}
               </p>
+              {activeSlot &&
+                (activeSlot.clubFunds != null ||
+                  activeSlot.overallRating != null ||
+                  activeSlot.gkRating != null) && (
+                  <div
+                    data-testid="hero-club-ratings"
+                    className="mt-2 flex flex-wrap items-center gap-1.5 font-mono-tabular text-[11px]"
+                  >
+                    {activeSlot.clubFunds != null && (
+                      <span className="rounded-md border border-[#4CC827]/50 bg-[#4CC827]/15 px-2 py-0.5 font-bold text-[#9CF881]">
+                        Fundos {activeSlot.clubFunds.toFixed(1)}M€
+                      </span>
+                    )}
+                    {activeSlot.overallRating != null && (
+                      <span className="rounded-md border border-[#F5B82E]/55 bg-[#F5B82E]/15 px-2 py-0.5 font-bold text-[#F5B82E]">
+                        OVR {activeSlot.overallRating}
+                      </span>
+                    )}
+                    {activeSlot.gkRating != null && (
+                      <span className="rounded bg-[#051828]/85 px-1.5 py-0.5 text-sky-200">
+                        GR {activeSlot.gkRating}
+                      </span>
+                    )}
+                    {activeSlot.defRating != null && (
+                      <span className="rounded bg-[#051828]/85 px-1.5 py-0.5 text-sky-200">
+                        DEF {activeSlot.defRating}
+                      </span>
+                    )}
+                    {activeSlot.midRating != null && (
+                      <span className="rounded bg-[#051828]/85 px-1.5 py-0.5 text-sky-200">
+                        MÉD {activeSlot.midRating}
+                      </span>
+                    )}
+                    {activeSlot.attRating != null && (
+                      <span className="rounded bg-[#051828]/85 px-1.5 py-0.5 text-sky-200">
+                        ATA {activeSlot.attRating}
+                      </span>
+                    )}
+                  </div>
+                )}
             </div>
           </div>
 
@@ -329,10 +407,14 @@ export default function SlotsPage() {
               <p className="mt-0.5 font-display text-xl leading-tight font-extrabold text-white font-mono-tabular">
                 {trainingSummary.expiredCount > 0
                   ? `${trainingSummary.expiredCount} PARADO${trainingSummary.expiredCount > 1 ? "S" : ""}`
-                  : trainingSummary.soonestFormatted ?? `${trainingSummary.activeCount}/4 ATIVOS`}
+                  : trainingSummary.soonestFormatted ?? `${trainingSummary.activeCount}/${trainingSummary.maxDisplay} ATIVOS`}
               </p>
               <p className="truncate text-[11px] text-sky-200/75">
-                {trainingSummary.activeCount}/4 setores em curso · Zero Downtime
+                {trainingSummary.activeCount}/{trainingSummary.maxDisplay}{" "}
+                {trainingSummary.hasUniversal
+                  ? "setores (+Universal)"
+                  : "setores em curso"}{" "}
+                · Zero Downtime
               </p>
             </div>
           </Link>
@@ -421,17 +503,48 @@ export default function SlotsPage() {
           </span>
         </div>
 
-        <button
-          type="button"
-          disabled={slots.length >= MAX_SLOTS}
-          onClick={() => openCreateModal()}
-          data-testid="add-slot-button"
-          className="osm-pill-amber inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-display text-sm font-extrabold tracking-wider uppercase transition disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Adicionar Clube</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setImportModalOpen(true)}
+            data-testid="open-import-snapshot-button"
+            className="osm-pill-cyan inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-display text-sm font-extrabold tracking-wider uppercase transition"
+          >
+            <FileJson className="h-4 w-4" />
+            <span>Importar Snapshot</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={slots.length >= MAX_SLOTS}
+            onClick={() => openCreateModal()}
+            data-testid="add-slot-button"
+            className="osm-pill-amber inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-display text-sm font-extrabold tracking-wider uppercase transition disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Adicionar Clube</span>
+          </button>
+        </div>
       </section>
+
+      {importNotice && (
+        <div
+          data-testid="snapshot-import-notice"
+          className="osm-card flex flex-wrap items-center justify-between gap-2 border-[#4CC827]/60 px-4 py-3 text-xs text-white"
+        >
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#4CC827]" />
+            <span>{importNotice}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setImportNotice(null)}
+            className="text-sky-200/80 hover:text-white"
+          >
+            Fechar
+          </button>
+        </div>
+      )}
 
       {(error || actionError) && (
         <div className="rounded-xl border border-rose-400/50 bg-rose-950/60 px-4 py-3 text-xs text-rose-100">
@@ -495,6 +608,14 @@ export default function SlotsPage() {
         defaultSlotNumber={targetSlotNumber}
         onClose={() => setModalOpen(false)}
         onSubmit={handleSave}
+      />
+
+      <ImportSnapshotModal
+        open={importModalOpen}
+        slots={slots}
+        activeSlot={activeSlot}
+        onClose={() => setImportModalOpen(false)}
+        onImported={handleImported}
       />
     </div>
   );

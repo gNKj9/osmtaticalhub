@@ -147,6 +147,48 @@ export function SlotCard({
             </p>
           </div>
         </div>
+
+        {/* Optional OSM Sector Ratings, Club Funds & Stadium Strip */}
+        {(slot.clubFunds != null ||
+          slot.overallRating != null ||
+          slot.attRating != null ||
+          slot.gkRating != null) && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 font-mono-tabular text-[11px]">
+            {slot.clubFunds != null && (
+              <span className="rounded-md border border-[#4CC827]/45 bg-[#4CC827]/12 px-2 py-0.5 font-bold text-[#9CF881]">
+                Fundos {slot.clubFunds.toFixed(1)}M€
+              </span>
+            )}
+            {slot.overallRating != null && (
+              <span className="rounded-md border border-[#F5B82E]/50 bg-[#F5B82E]/15 px-2 py-0.5 font-bold text-[#F5B82E]">
+                OVR {slot.overallRating}
+              </span>
+            )}
+            {slot.gkRating != null && (
+              <span className="osm-card-inset rounded-md px-1.5 py-0.5 text-sky-200">
+                GR {slot.gkRating}
+              </span>
+            )}
+            {slot.defRating != null && (
+              <span className="osm-card-inset rounded-md px-1.5 py-0.5 text-sky-200">
+                DEF {slot.defRating}
+              </span>
+            )}
+            {slot.midRating != null && (
+              <span className="osm-card-inset rounded-md px-1.5 py-0.5 text-sky-200">
+                MÉD {slot.midRating}
+              </span>
+            )}
+            {slot.attRating != null && (
+              <span className="osm-card-inset rounded-md px-1.5 py-0.5 text-sky-200">
+                ATA {slot.attRating}
+              </span>
+            )}
+            <span className="osm-card-inset rounded-md px-1.5 py-0.5 text-sky-300/80">
+              Treinos Nv.{slot.trainingGroundLevel ?? 1}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Footer Row */}

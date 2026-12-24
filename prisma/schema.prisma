@@ -9,20 +9,28 @@ datasource db {
 }
 
 model Slot {
-  id             String                @id @default(cuid())
-  slotNumber     Int                   @unique
-  clubName       String
-  league         String
-  objective      String
-  squadValue     Float
-  simulationTime String
-  isActive       Boolean               @default(false)
-  createdAt      DateTime              @default(now())
-  updatedAt      DateTime              @updatedAt
-  matches        MatchLog[]
-  transfers      TransferTrade[]
-  trainings      TrainingSession[]
-  trainingQueue  TrainingQueuePlayer[]
+  id                  String                @id @default(cuid())
+  slotNumber          Int                   @unique
+  clubName            String
+  league              String
+  objective           String
+  squadValue          Float
+  simulationTime      String
+  isActive            Boolean               @default(false)
+  clubFunds           Float?
+  overallRating       Int?
+  attRating           Int?
+  midRating           Int?
+  defRating           Int?
+  gkRating            Int?
+  pitchLevel          Int                   @default(0)
+  trainingGroundLevel Int                   @default(1)
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  matches             MatchLog[]
+  transfers           TransferTrade[]
+  trainings           TrainingSession[]
+  trainingQueue       TrainingQueuePlayer[]
 }
 
 model MatchLog {
@@ -41,6 +49,7 @@ model MatchLog {
   strengthDiff      String
   refereeColor      String
   opponentCamp      Boolean
+  isHumanOpponent   Boolean  @default(true)
 
   // Tática aplicada
   usedFormation     String
@@ -60,6 +69,7 @@ model MatchLog {
   goalsAgainst      Int?
   shotsFor          Int?
   shotsAgainst      Int?
+  shotAccuracyFor   Int?
   possessionFor     Int?
   notes             String?
 
@@ -106,11 +116,12 @@ model TrainingSession {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  sector          String   // "ATA" | "MED" | "DEF" | "GR"
+  sector          String   // "ATA" | "MED" | "DEF" | "GR" | "UNIVERSAL"
   playerName      String
   playerAge       Int
   overall         Int
   isStarter       Boolean
+  progressPct     Int?     // 0-99% de progressão rumo ao próximo +1
 
   durationMinutes Int      // 480 (8h), 240 (4h), 120 (2h)
   startedAt       DateTime

@@ -1,6 +1,26 @@
 export const TRAINING_SECTORS = ["ATA", "MED", "DEF", "GR"] as const;
 export type TrainingSector = (typeof TRAINING_SECTORS)[number];
 
+export const UNIVERSAL_SECTOR = "UNIVERSAL" as const;
+export const ALL_TRAINING_SECTORS = [
+  "ATA",
+  "MED",
+  "DEF",
+  "GR",
+  "UNIVERSAL",
+] as const;
+export type TrainingSessionSector = (typeof ALL_TRAINING_SECTORS)[number];
+
+export const TRAINING_SECTOR_LABELS: Record<TrainingSessionSector, string> = {
+  ATA: "Avançados",
+  MED: "Médios",
+  DEF: "Defesas",
+  GR: "Guarda-Redes",
+  UNIVERSAL: "Treinador Universal",
+};
+
+export const NEAR_LEVEL_UP_THRESHOLD = 75;
+
 export const TRAINING_EVENT_MODES = [
   "NORMAL_8H",
   "EVENT_4H",
@@ -261,4 +281,84 @@ export function recommendRotationBySector(
   }
 
   return result;
+}
+
+export function isNearLevelUp(
+  progressPct: number | null | undefined,
+  threshold = NEAR_LEVEL_UP_THRESHOLD
+): boolean {
+  return (
+    typeof progressPct === "number" &&
+    Number.isFinite(progressPct) &&
+    progressPct >= threshold &&
+    progressPct <= 100
+  );
+}
+
+export function getTrainingGroundBonusLabel(level: number | null | undefined): string {
+  const safeLevel = typeof level === "number" && Number.isInteger(level) ? level : 1;
+  switch (safeLevel) {
+    case 0:
+      return "Nv.0 · Próx. +25%";
+    case 1:
+      return "Nv.1 · Próx. +25%";
+    case 2:
+      return "Nv.2 · Próx. +50%";
+    default:
+      return "Nv.3 · Máximo";
+  }
+}
+
+export function recommendUniversalCandidate(
+  queuePlayers: readonly QueueCandidateInput[],
+  safeForStarters: boolean,
+  excludePlayerNames: ReadonlySet<string> = new Set()
+): SectorRecommendation {
+  const normalizedExcluded = new Set(
+    Array.from(excludePlayerNames).map((n) => n.trim().toLowerCase())
+  );
+
+  const nonExcluded = queuePlayers.filter(
+    (p) => !normalizedExcluded.has(p.playerName.trim().toLowerCase())
+  );
+  const startersCount = nonExcluded.filter((p) => p.isStarter).length;
+  const eligible = safeForStarters
+    ? [...nonExcluded]
+    : nonExcluded.filter((p) => !p.isStarter);
+  const filteredStartersCount = safeForStarters ? 0 : startersCount;
+
+  eligible.sort((a, b) => {
+    if (a.priority !== b.priority) return a.priority - b.priority;
+    const effDiff =
+      getProgressionEfficiency(b.playerAge).score -
+      getProgressionEfficiency(a.playerAge).score;
+    if (effDiff !== 0) return effDiff;
+    if (a.playerAge !== b.playerAge) return a.playerAge - b.playerAge;
+    return a.overall - b.overall;
+  });
+
+  const chosen = eligible[0] ?? null;
+  if (chosen) {
+    const efficiency = getProgressionEfficiency(chosen.playerAge);
+    return {
+      sector: chosen.sector,
+      candidate: chosen,
+      efficiency,
+      filteredStartersCount,
+      reason: safeForStarters
+        ? `Melhor candidato livre (${chosen.sector}) · Progressão ${efficiency.tier} (${chosen.playerAge}a)`
+        : `Suplente livre seguro (${chosen.sector}) · Progressão ${efficiency.tier}`,
+    };
+  }
+
+  return {
+    sector: "MED",
+    candidate: null,
+    efficiency: null,
+    filteredStartersCount,
+    reason:
+      filteredStartersCount > 0
+        ? "Janela insegura: todos os candidatos livres são titulares."
+        : "Sem jogadores livres adicionais na fila de rotação.",
+  };
 }

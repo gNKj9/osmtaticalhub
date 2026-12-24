@@ -2,7 +2,10 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Clock, Dumbbell, X } from "lucide-react";
-import type { TrainingSector } from "@/lib/training-engine";
+import {
+  TRAINING_SECTOR_LABELS,
+  type TrainingSessionSector,
+} from "@/lib/training-engine";
 import type {
   TrainingQueuePlayerDTO,
   TrainingSessionDTO,
@@ -12,7 +15,7 @@ export interface SyncModalContext {
   mode: "start" | "sync-existing";
   slotId: string;
   clubName: string;
-  sector: TrainingSector;
+  sector: TrainingSessionSector;
   durationMinutes: number;
   existingSession?: TrainingSessionDTO | null;
   queueCandidates?: TrainingQueuePlayerDTO[];
@@ -34,6 +37,7 @@ export function SyncTrainingModal({
   const [playerAge, setPlayerAge] = useState("20");
   const [overall, setOverall] = useState("80");
   const [isStarter, setIsStarter] = useState(false);
+  const [progressPct, setProgressPct] = useState("");
   const [useCustomRemaining, setUseCustomRemaining] = useState(false);
   const [remHours, setRemHours] = useState("1");
   const [remMinutes, setRemMinutes] = useState("30");
@@ -49,6 +53,11 @@ export function SyncTrainingModal({
       setPlayerAge(String(context.existingSession.playerAge));
       setOverall(String(context.existingSession.overall));
       setIsStarter(context.existingSession.isStarter);
+      setProgressPct(
+        context.existingSession.progressPct != null
+          ? String(context.existingSession.progressPct)
+          : ""
+      );
       setUseCustomRemaining(true);
       const msLeft = Math.max(
         60_000,
@@ -63,6 +72,7 @@ export function SyncTrainingModal({
       setPlayerAge(String(firstCandidate?.playerAge ?? 20));
       setOverall(String(firstCandidate?.overall ?? 80));
       setIsStarter(firstCandidate?.isStarter ?? false);
+      setProgressPct("");
       setUseCustomRemaining(Boolean(context.defaultSyncTimer));
       const half = Math.max(30, Math.floor(context.durationMinutes / 2));
       setRemHours(String(Math.floor(half / 60)));
@@ -93,6 +103,18 @@ export function SyncTrainingModal({
       return;
     }
 
+    const parsedProgress =
+      progressPct.trim() === "" ? null : Number(progressPct.trim());
+    if (
+      parsedProgress !== null &&
+      (!Number.isInteger(parsedProgress) ||
+        parsedProgress < 0 ||
+        parsedProgress > 99)
+    ) {
+      setError("A progressão (%) deve ser um inteiro entre 0 e 99.");
+      return;
+    }
+
     try {
       setSubmitting(true);
       if (context.mode === "sync-existing" && context.existingSession) {
@@ -103,6 +125,7 @@ export function SyncTrainingModal({
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               remainingMinutes: totalRemainingMinutes,
+              progressPct: parsedProgress,
             }),
           }
         );
@@ -121,6 +144,7 @@ export function SyncTrainingModal({
             playerAge: Number(playerAge),
             overall: Number(overall),
             isStarter,
+            ...(parsedProgress !== null ? { progressPct: parsedProgress } : {}),
             durationMinutes: context.durationMinutes,
             ...(useCustomRemaining
               ? { remainingMinutes: totalRemainingMinutes }
@@ -165,8 +189,8 @@ export function SyncTrainingModal({
                 className="text-base font-bold text-slate-100"
               >
                 {context.mode === "sync-existing"
-                  ? `Sincronizar Tempo — ${context.sector}`
-                  : `Iniciar Treino — ${context.sector}`}
+                  ? `Sincronizar Tempo — ${TRAINING_SECTOR_LABELS[context.sector]}`
+                  : `Iniciar Treino — ${TRAINING_SECTOR_LABELS[context.sector]}`}
               </h2>
               <p className="text-xs text-slate-400">
                 {context.clubName} · Ciclo de {maxHours}h
@@ -241,7 +265,7 @@ export function SyncTrainingModal({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-2.5">
                 <div>
                   <label
                     htmlFor="train-age"
@@ -276,6 +300,24 @@ export function SyncTrainingModal({
                     value={overall}
                     onChange={(e) => setOverall(e.target.value)}
                     className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#090D14] px-3 py-2 font-mono-tabular text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="train-progress"
+                    className="block text-xs font-medium text-slate-300"
+                  >
+                    Progresso %
+                  </label>
+                  <input
+                    id="train-progress"
+                    type="number"
+                    min="0"
+                    max="99"
+                    placeholder="ex: 85"
+                    value={progressPct}
+                    onChange={(e) => setProgressPct(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#090D14] px-3 py-2 font-mono-tabular text-xs text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -324,6 +366,27 @@ export function SyncTrainingModal({
                 </button>
               </div>
             </>
+          )}
+
+          {context.mode === "sync-existing" && (
+            <div>
+              <label
+                htmlFor="sync-progress"
+                className="block text-xs font-medium text-slate-300"
+              >
+                Progressão atual rumo ao próximo +1 (%, opcional)
+              </label>
+              <input
+                id="sync-progress"
+                type="number"
+                min="0"
+                max="99"
+                placeholder="ex: 85"
+                value={progressPct}
+                onChange={(e) => setProgressPct(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#090D14] px-3 py-2 font-mono-tabular text-xs text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
           )}
 
           {(context.mode === "sync-existing" || useCustomRemaining) && (

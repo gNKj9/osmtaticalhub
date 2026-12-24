@@ -40,6 +40,7 @@ export async function GET(request: Request) {
             clubName: true,
             league: true,
             simulationTime: true,
+            trainingGroundLevel: true,
           },
         },
       },
@@ -83,9 +84,9 @@ export async function POST(request: Request) {
       ? (body.sessions as Record<string, unknown>[])
       : [body];
 
-    if (rawItems.length === 0 || rawItems.length > 4) {
+    if (rawItems.length === 0 || rawItems.length > 5) {
       return NextResponse.json(
-        { error: "Envia entre 1 e 4 setores para iniciar o treino." },
+        { error: "Envia entre 1 e 5 setores para iniciar o treino." },
         { status: 400 }
       );
     }
@@ -129,6 +130,7 @@ export async function POST(request: Request) {
             playerAge: item.playerAge,
             overall: item.overall,
             isStarter: item.isStarter,
+            progressPct: item.progressPct ?? null,
             durationMinutes,
             startedAt,
             endsAt,
@@ -144,6 +146,7 @@ export async function POST(request: Request) {
                 clubName: true,
                 league: true,
                 simulationTime: true,
+                trainingGroundLevel: true,
               },
             },
           },

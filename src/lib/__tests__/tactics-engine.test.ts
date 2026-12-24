@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   calculateCounterTactic,
   DEFAULT_TACTICS_MATRIX,
+  estimateSquadStrength,
   getSliderDescriptor,
 } from "@/lib/tactics-engine";
 import {
@@ -356,5 +357,39 @@ describe("OSM Dynamic Counter-Tactics Engine", () => {
     expect(getSliderDescriptor("style", 70)).toBe("Ofensivo");
     expect(getSliderDescriptor("tempo", 75)).toBe("Passe Rápido");
     expect(getSliderDescriptor("tempo", 90)).toBe("Um Toque");
+  });
+
+  it("14. Estimates Squad Strength automatically from ratings (primary) or squad value (fallback)", () => {
+    // Cagliari (79 / 124M) vs Bologna (87 / 201M) -> Inferior
+    const cagliariVsBologna = estimateSquadStrength({
+      ownRating: 79,
+      opponentRating: 87,
+      ownValue: 124,
+      opponentValue: 201,
+    });
+    expect(cagliariVsBologna?.strength).toBe("Inferior");
+    expect(cagliariVsBologna?.basis).toContain("79 vs 87");
+
+    expect(
+      estimateSquadStrength({ ownRating: 92, opponentRating: 80 })?.strength
+    ).toBe("Muito Superior");
+    expect(
+      estimateSquadStrength({ ownRating: 84, opponentRating: 79 })?.strength
+    ).toBe("Superior");
+    expect(
+      estimateSquadStrength({ ownRating: 81, opponentRating: 80 })?.strength
+    ).toBe("Equilibrado");
+    expect(
+      estimateSquadStrength({ ownRating: 72, opponentRating: 85 })?.strength
+    ).toBe("Muito Inferior");
+
+    // Value-only fallback
+    expect(
+      estimateSquadStrength({ ownValue: 124, opponentValue: 201 })?.strength
+    ).toBe("Inferior");
+    expect(
+      estimateSquadStrength({ ownValue: 350, opponentValue: 150 })?.strength
+    ).toBe("Muito Superior");
+    expect(estimateSquadStrength({})).toBeNull();
   });
 });
