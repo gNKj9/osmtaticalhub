@@ -142,8 +142,19 @@ body {
   background: linear-gradient(180deg, #68e442 0%, #3eb51e 100%);
 }
 
-/* Top Header Diagonal Marble/Ice Wings (Desktop) */
+/* Top Header Diagonal Marble/Ice Wings (Desktop)
+   clip-path lives on ::before so dropdowns & popovers overflow freely below the 68px bar */
 .osm-header-wing-left {
+  position: relative;
+  z-index: 40;
+}
+
+.osm-header-wing-left::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background: linear-gradient(180deg, #eef3f7 0%, #cbd5df 100%);
   clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%);
   box-shadow:
@@ -152,6 +163,16 @@ body {
 }
 
 .osm-header-wing-right {
+  position: relative;
+  z-index: 40;
+}
+
+.osm-header-wing-right::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background: linear-gradient(180deg, #eef3f7 0%, #cbd5df 100%);
   clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%);
   box-shadow:

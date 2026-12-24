@@ -12,6 +12,14 @@ interface SlotCardProps {
   busy?: boolean;
 }
 
+function formatObjective(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "—";
+  if (/^\d+$/.test(trimmed)) return `${trimmed}º`;
+  if (trimmed.endsWith("°")) return `${trimmed.slice(0, -1)}º`;
+  return trimmed;
+}
+
 function getTimeUntilSimulation(timeStr: string): string {
   const [hoursStr, minutesStr] = timeStr.split(":");
   const hours = Number(hoursStr);
@@ -116,7 +124,7 @@ export function SlotCard({
               <span className="truncate">Objetivo</span>
             </span>
             <p className="mt-0.5 truncate font-display text-lg font-extrabold text-white font-mono-tabular">
-              {slot.objective}
+              {formatObjective(slot.objective)}
             </p>
           </div>
 

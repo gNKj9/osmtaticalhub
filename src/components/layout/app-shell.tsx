@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Shield, Swords } from "lucide-react";
 import { useSlots } from "@/context/slot-context";
 import { TopSlotSelector } from "@/components/layout/top-slot-selector";
+import { ManagerProfilePopover } from "@/components/layout/manager-profile-popover";
 import {
   OsmHubLogo,
   TrainingConeIcon,
@@ -163,7 +164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Desktop Broadcast Top-Bar Shell (>= 1024px) */}
       <header className="sticky top-0 z-30 hidden lg:block">
         {/* Row 1: Top Header Bar with Diagonal Marble Wings */}
-        <div className="relative flex h-[68px] w-full items-stretch justify-between border-b border-[#3589B8]/45 bg-gradient-to-b from-[#0A3857]/95 to-[#062238]/95 shadow-lg backdrop-blur-md">
+        <div className="relative z-20 flex h-[68px] w-full items-stretch justify-between border-b border-[#3589B8]/45 bg-gradient-to-b from-[#0A3857]/95 to-[#062238]/95 shadow-lg backdrop-blur-md">
           {/* Left Diagonal Light Wing — Active Club Selector */}
           <div className="osm-header-wing-left flex w-[315px] shrink-0 items-center pl-5 pr-10 xl:w-[355px]">
             <TopSlotSelector variant="wing" />
@@ -211,33 +212,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
           </div>
 
-          {/* Right Diagonal Light Wing — Manager Profile */}
-          <div className="osm-header-wing-right flex w-[275px] shrink-0 items-center justify-end gap-3 pl-10 pr-5 xl:w-[310px]">
-            <div className="min-w-0 text-right">
-              <p className="truncate font-display text-lg leading-tight font-extrabold tracking-wide text-[#07263D] uppercase">
-                AziaOnFire
-              </p>
-              <div className="mt-0.5 flex items-center justify-end gap-1.5">
-                <span className="rounded bg-[#083350] px-1.5 py-0.5 font-display text-[10px] font-bold tracking-wider text-white">
-                  PT
-                </span>
-                <span className="text-[11px] font-semibold text-slate-600">
-                  Manager Pro
-                </span>
-              </div>
-            </div>
-            {/* Level 9 Metallic Shield */}
-            <div
-              title="Nível de Treinador 9"
-              className="flex h-10 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-[#F5B82E] bg-gradient-to-b from-[#0E4A73] to-[#062338] font-display text-lg font-extrabold text-[#FFE17D] shadow"
-            >
-              9
-            </div>
+          {/* Right Diagonal Light Wing — Editable Manager Profile */}
+          <div className="osm-header-wing-right flex w-[275px] shrink-0 items-center justify-end pl-10 pr-5 xl:w-[310px]">
+            <ManagerProfilePopover />
           </div>
         </div>
 
         {/* Row 2: Glossy Navy Nav Strip */}
-        <div className="border-b border-[#3589B8]/50 bg-[#083350]/95 shadow-[0_6px_20px_rgba(0,0,0,0.42)] backdrop-blur-md">
+        <div className="relative z-10 border-b border-[#3589B8]/50 bg-[#083350]/95 shadow-[0_6px_20px_rgba(0,0,0,0.42)] backdrop-blur-md">
           <div className="mx-auto flex h-12 max-w-7xl items-center justify-between px-6">
             <nav
               aria-label="Navegação principal"

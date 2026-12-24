@@ -24,6 +24,14 @@ import type { TransferTradeDTO } from "@/lib/transfer-validation";
 
 const SLOT_POSITIONS = [1, 2, 3, 4] as const;
 
+function formatObjective(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "—";
+  if (/^\d+$/.test(trimmed)) return `${trimmed}º`;
+  if (trimmed.endsWith("°")) return `${trimmed.slice(0, -1)}º`;
+  return trimmed;
+}
+
 export default function SlotsPage() {
   const {
     slots,
@@ -130,6 +138,20 @@ export default function SlotsPage() {
     return stats.summary;
   }, [matches, activeSlot]);
 
+  // Next scheduled PENDING match for active slot (Hero right side)
+  const nextPendingMatch = useMemo(() => {
+    const pending = matches
+      .filter(
+        (m) =>
+          m.status === "PENDING" && (!activeSlot || m.slotId === activeSlot.id)
+      )
+      .sort(
+        (a, b) =>
+          new Date(a.matchDate).getTime() - new Date(b.matchDate).getTime()
+      );
+    return pending[0] ?? null;
+  }, [matches, activeSlot]);
+
   // Market status for Hero card #3
   const marketSummary = useMemo(
     () =>
@@ -208,7 +230,7 @@ export default function SlotsPage() {
               </h2>
               <p className="mt-1 text-xs italic text-sky-200/85">
                 {activeSlot
-                  ? `${activeSlot.league} · Objetivo ${activeSlot.objective}`
+                  ? `${activeSlot.league} · Objetivo ${formatObjective(activeSlot.objective)}`
                   : "Cria o teu primeiro clube para ativar o painel Matchday"}
               </p>
             </div>
@@ -229,22 +251,54 @@ export default function SlotsPage() {
             </span>
           </div>
 
-          {/* Right Opponent / Quick CTA */}
-          <div className="flex items-center gap-3">
-            <div className="hidden text-right sm:block">
-              <p className="font-display text-base font-extrabold tracking-wide text-sky-100 uppercase">
-                Próximo Jogo
-              </p>
-              <Link
-                href="/contra-taticas"
-                className="mt-1 inline-flex items-center gap-1 font-display text-xs font-bold tracking-wider text-[#F5B82E] uppercase hover:text-amber-300"
-              >
-                <Swords className="h-3.5 w-3.5" />
-                <span>Preparar Contra-Tática</span>
-                <ArrowRight className="h-3 w-3" />
-              </Link>
+          {/* Right Opponent — Linked to Next PENDING Match Log */}
+          <div
+            data-testid="hero-next-match"
+            className="flex items-center gap-3"
+          >
+            <div className="text-right">
+              {nextPendingMatch ? (
+                <>
+                  <span className="osm-pill-cyan inline-block rounded px-2 py-0.5 font-display text-[10px] font-extrabold tracking-widest uppercase">
+                    Próximo Adversário
+                  </span>
+                  <p className="mt-1 font-display text-xl leading-tight font-extrabold tracking-wide text-white uppercase">
+                    {nextPendingMatch.opponentName}
+                  </p>
+                  <p className="font-mono-tabular text-[11px] text-sky-200/80">
+                    {nextPendingMatch.opponentFormation} ·{" "}
+                    {nextPendingMatch.isHome ? "Casa" : "Fora"}
+                  </p>
+                  <Link
+                    href="/contra-taticas"
+                    className="mt-1 inline-flex items-center gap-1 font-display text-xs font-bold tracking-wider text-[#F5B82E] uppercase hover:text-amber-300"
+                  >
+                    <Swords className="h-3 w-3" />
+                    <span>Abrir Contra-Tática</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <p className="font-display text-base font-extrabold tracking-wide text-sky-100/90 uppercase">
+                    Sem jogo agendado
+                  </p>
+                  <Link
+                    href="/contra-taticas"
+                    className="mt-1 inline-flex items-center gap-1 font-display text-xs font-bold tracking-wider text-[#F5B82E] uppercase hover:text-amber-300"
+                  >
+                    <Swords className="h-3.5 w-3.5" />
+                    <span>Registar em Contra-Táticas</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </Link>
+                </>
+              )}
             </div>
-            <ClubShield clubName="ADV" size="xl" opponent />
+            <ClubShield
+              clubName={nextPendingMatch ? nextPendingMatch.opponentName : "ADV"}
+              size="xl"
+              opponent
+            />
           </div>
         </div>
 

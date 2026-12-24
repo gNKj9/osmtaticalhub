@@ -42,37 +42,80 @@ export default function TreinosPage() {
   const [config, setConfig] = useState<TrainingConfigDTO>(DEFAULT_CONFIG);
   const [telegramTokenConfigured, setTelegramTokenConfigured] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [updatingMode, setUpdatingMode] = useState(false);
 
   const refreshAll = useCallback(async () => {
+    setLoadError(null);
     try {
-      const [sessRes, queueRes, cfgRes] = await Promise.all([
+      const [sessResult, queueResult, cfgResult] = await Promise.allSettled([
         fetch("/api/trainings?status=ACTIVE", { cache: "no-store" }),
         fetch("/api/trainings/queue", { cache: "no-store" }),
         fetch("/api/trainings/config", { cache: "no-store" }),
       ]);
 
-      if (sessRes.ok) {
-        const d = (await sessRes.json()) as { sessions: TrainingSessionDTO[] };
-        setSessions(d.sessions);
+      const errors: string[] = [];
+
+      if (sessResult.status === "fulfilled") {
+        if (sessResult.value.ok) {
+          const d = (await sessResult.value.json()) as {
+            sessions: TrainingSessionDTO[];
+          };
+          setSessions(d.sessions);
+        } else {
+          const body = (await sessResult.value.json().catch(() => ({}))) as {
+            error?: string;
+          };
+          errors.push(
+            body.error ??
+              `Sessões de treino indisponíveis (HTTP ${sessResult.value.status}).`
+          );
+        }
+      } else {
+        errors.push("Falha de rede ao carregar as sessões de treino.");
       }
-      if (queueRes.ok) {
-        const d = (await queueRes.json()) as {
-          players: TrainingQueuePlayerDTO[];
-        };
-        setQueue(d.players);
+
+      if (queueResult.status === "fulfilled") {
+        if (queueResult.value.ok) {
+          const d = (await queueResult.value.json()) as {
+            players: TrainingQueuePlayerDTO[];
+          };
+          setQueue(d.players);
+        } else if (errors.length === 0) {
+          errors.push(
+            `Fila de rotação indisponível (HTTP ${queueResult.value.status}).`
+          );
+        }
+      } else if (errors.length === 0) {
+        errors.push("Falha de rede ao carregar a fila de rotação.");
       }
-      if (cfgRes.ok) {
-        const d = (await cfgRes.json()) as {
-          config: TrainingConfigDTO;
-          telegramTokenConfigured: boolean;
-        };
-        setConfig(d.config);
-        setTelegramTokenConfigured(d.telegramTokenConfigured);
+
+      if (cfgResult.status === "fulfilled") {
+        if (cfgResult.value.ok) {
+          const d = (await cfgResult.value.json()) as {
+            config: TrainingConfigDTO;
+            telegramTokenConfigured: boolean;
+          };
+          setConfig(d.config);
+          setTelegramTokenConfigured(d.telegramTokenConfigured);
+        } else if (errors.length === 0) {
+          errors.push(
+            `Configuração de treinos indisponível (HTTP ${cfgResult.value.status}).`
+          );
+        }
+      } else if (errors.length === 0) {
+        errors.push("Falha de rede ao carregar a configuração de treinos.");
       }
+
+      if (errors.length > 0) {
+        setLoadError(errors[0] ?? "Erro ao carregar os dados de treinos.");
+      }
+
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event("osm:trainings-changed"));
       }
+    } catch {
+      setLoadError("Erro inesperado ao carregar os treinos.");
     } finally {
       setLoading(false);
     }
@@ -339,7 +382,9 @@ export default function TreinosPage() {
           durationMinutes={durationMinutes}
           alertLeadMinutes={config.alertLeadMinutes}
           loading={loading}
+          error={loadError}
           onRefresh={refreshAll}
+          onGoToRotation={() => setSubView("rotation")}
         />
       )}
 

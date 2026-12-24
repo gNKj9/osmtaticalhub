@@ -11,6 +11,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Timer,
+  Users,
   Zap,
 } from "lucide-react";
 import type { SlotDTO } from "@/lib/slot-validation";
@@ -29,7 +30,7 @@ import {
   SyncTrainingModal,
   type SyncModalContext,
 } from "@/components/training/sync-training-modal";
-import { ClubShield } from "@/components/ui/osm-icons";
+import { ClubShield, TrainingConeIcon } from "@/components/ui/osm-icons";
 
 interface ZeroDowntimeViewProps {
   slots: SlotDTO[];
@@ -40,7 +41,9 @@ interface ZeroDowntimeViewProps {
   durationMinutes: number;
   alertLeadMinutes: number;
   loading: boolean;
+  error: string | null;
   onRefresh: () => Promise<void>;
+  onGoToRotation: () => void;
 }
 
 const DEFAULT_QUICK_NAMES: Record<TrainingSector, string> = {
@@ -59,7 +62,9 @@ export function ZeroDowntimeView({
   durationMinutes,
   alertLeadMinutes,
   loading,
+  error,
   onRefresh,
+  onGoToRotation,
 }: ZeroDowntimeViewProps) {
   const [now, setNow] = useState<Date>(() => new Date());
   const [busySlotId, setBusySlotId] = useState<string | null>(null);
@@ -196,18 +201,62 @@ export function ZeroDowntimeView({
 
   if (slots.length === 0) {
     return (
-      <section className="osm-card p-8 text-center">
-        <p className="osm-card-gold-title text-lg">
-          Nenhum clube configurado nos Slots
-        </p>
-        <p className="mt-1 text-xs text-sky-200/75">
-          Cria pelo menos um slot em{" "}
-          <Link href="/slots" className="font-bold text-[#38C4FF] underline">
-            Slots
-          </Link>{" "}
-          com a hora diária da simulação para ativar o gestor Zero Downtime.
-        </p>
-      </section>
+      <div className="space-y-4" data-testid="zero-downtime-view">
+        {error && (
+          <section
+            data-testid="trainings-error-banner"
+            className="osm-card flex flex-wrap items-center justify-between gap-3 border-rose-400/55 bg-rose-950/45 px-4 py-3.5 text-xs text-rose-100"
+          >
+            <span className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
+              <span>{error}</span>
+            </span>
+            <button
+              type="button"
+              data-testid="retry-trainings-button"
+              onClick={() => void onRefresh()}
+              className="osm-pill-amber inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Tentar novamente</span>
+            </button>
+          </section>
+        )}
+
+        <section
+          data-testid="trainings-empty-state"
+          className="osm-card flex flex-col items-center justify-center gap-3 p-8 text-center"
+        >
+          <TrainingConeIcon className="h-11 w-11" />
+          <p className="osm-card-gold-title text-lg">
+            Nenhum clube configurado nos Slots
+          </p>
+          <p className="max-w-md text-xs text-sky-200/80">
+            Cria pelo menos um slot em{" "}
+            <Link href="/slots" className="font-bold text-[#38C4FF] underline">
+              Slots
+            </Link>{" "}
+            com a hora diária da simulação para ativar o gestor Zero Downtime,
+            ou prepara já a fila de rotação.
+          </p>
+          <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+            <Link
+              href="/slots"
+              className="osm-pill-amber rounded-xl px-4 py-2 font-display text-xs font-extrabold tracking-wider uppercase"
+            >
+              Ir para Slots
+            </Link>
+            <button
+              type="button"
+              onClick={onGoToRotation}
+              className="osm-pill-cyan inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-display text-xs font-extrabold tracking-wider uppercase"
+            >
+              <Users className="h-3.5 w-3.5" />
+              <span>Rotação & Fila</span>
+            </button>
+          </div>
+        </section>
+      </div>
     );
   }
 
@@ -250,11 +299,113 @@ export function ZeroDowntimeView({
         </div>
       </section>
 
+      {/* Error Banner with Retry */}
+      {error && (
+        <section
+          data-testid="trainings-error-banner"
+          className="osm-card flex flex-wrap items-center justify-between gap-3 border-rose-400/55 bg-rose-950/45 px-4 py-3.5 text-xs text-rose-100"
+        >
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400" />
+            <span>{error}</span>
+          </span>
+          <button
+            type="button"
+            data-testid="retry-trainings-button"
+            onClick={() => void onRefresh()}
+            className="osm-pill-amber inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>Tentar novamente</span>
+          </button>
+        </section>
+      )}
+
       {/* Per-Slot Zero Downtime Cards */}
       {loading ? (
-        <div className="osm-card h-64 animate-pulse" />
+        <section
+          data-testid="trainings-loading-card"
+          className="osm-card flex flex-col items-center justify-center gap-3 px-6 py-12 text-center"
+        >
+          <TrainingConeIcon className="h-11 w-11 animate-pulse" />
+          <div className="flex items-center gap-2">
+            <RefreshCw className="h-4 w-4 animate-spin text-[#38C4FF]" />
+            <p className="osm-card-gold-title text-base">
+              A carregar sessões de treino...
+            </p>
+          </div>
+          <p className="text-xs text-sky-200/75">
+            A sincronizar os 4 setores e a fila de rotação com a base de dados.
+          </p>
+        </section>
       ) : (
         <div className="space-y-5">
+          {/* Broadcast Empty State Banner when 0 active trainings */}
+          {counters.running === 0 &&
+            visibleSlots.every((slot) =>
+              TRAINING_SECTORS.every(
+                (sec) => !activeBySlotSector.has(`${slot.id}:${sec}`)
+              )
+            ) && (
+              <section
+                data-testid="trainings-empty-state"
+                className="osm-card flex flex-col items-center justify-between gap-4 p-5 sm:flex-row sm:text-left"
+              >
+                <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#3589B8]/45 bg-[#051B2D]/85">
+                    <TrainingConeIcon className="h-8 w-8" />
+                  </div>
+                  <div>
+                    <h3 className="osm-card-gold-title text-base">
+                      Sem treinos ativos neste momento
+                    </h3>
+                    <p className="mt-0.5 text-xs text-sky-200/80">
+                      Sincroniza um treino já a decorrer no OSM ou configura os
+                      teus jovens prioritários na fila de rotação.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {visibleSlots[0] && (
+                    <button
+                      type="button"
+                      data-testid="empty-sync-training-button"
+                      onClick={() => {
+                        const firstSlot = visibleSlots[0];
+                        if (!firstSlot) return;
+                        setModalContext({
+                          mode: "start",
+                          slotId: firstSlot.id,
+                          clubName: firstSlot.clubName,
+                          sector: "ATA",
+                          durationMinutes,
+                          queueCandidates: queue.filter(
+                            (q) =>
+                              q.slotId === firstSlot.id && q.sector === "ATA"
+                          ),
+                          defaultSyncTimer: true,
+                        });
+                      }}
+                      className="osm-pill-amber inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-display text-xs font-extrabold tracking-wider uppercase"
+                    >
+                      <Clock className="h-3.5 w-3.5" />
+                      <span>Sincronizar Treino</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    data-testid="empty-goto-rotation-button"
+                    onClick={onGoToRotation}
+                    className="osm-pill-cyan inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-display text-xs font-extrabold tracking-wider uppercase"
+                  >
+                    <Users className="h-3.5 w-3.5" />
+                    <span>Rotação & Fila</span>
+                  </button>
+                </div>
+              </section>
+            )}
+
           {visibleSlots.map((slot) => {
             const simWindow = evaluateSimulationWindow(
               slot.simulationTime,
