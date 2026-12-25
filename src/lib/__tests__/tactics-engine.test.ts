@@ -823,4 +823,70 @@ describe("OSM Dynamic Counter-Tactics Engine", () => {
       CONDITIONAL_MAN_MARKING_NOTE
     );
   });
+
+  it("23. Supports 3-3-2-2 natively with 100/100 coherence (4-3-3B Pelas Alas at Home when Superior, avoiding 4-3-3A/B Away when Equilibrado/Inferior)", () => {
+    expect(OPPONENT_FORMATIONS).toContain("3-3-2-2");
+
+    // Home Superior vs 3-3-2-2 (Cagliari vs Frosinone) -> 4-3-3B Pelas Alas, 100/100
+    const homeVs3322 = calculateCounterTactic({
+      opponentFormation: "3-3-2-2",
+      opponentStyle: "Remate de Longe",
+      venue: "Casa",
+      opponentStadiumLevel: 0,
+      squadStrength: "Superior",
+      refereeSeverity: "Vermelho",
+      opponentTrainingCamp: false,
+    });
+
+    expect(homeVs3322.primary.formation).toBe("4-3-3B");
+    expect(homeVs3322.primary.playStyle).toBe("Pelas Alas");
+    expect(homeVs3322.primary.aggression).toBe("Cuidadoso");
+    expect(homeVs3322.primary.sliders.tempo).toBeLessThanOrEqual(74);
+
+    for (const setup of [
+      homeVs3322.primary,
+      homeVs3322.conservative,
+      homeVs3322.offensive,
+    ]) {
+      const coherence = evaluateTacticCoherence({
+        formation: setup.formation,
+        playStyle: setup.playStyle,
+        marking: setup.marking,
+        offsideTrap: setup.offsideTrap,
+        sliders: setup.sliders,
+        aggression: setup.aggression,
+        lineInstructions: setup.lineInstructions,
+        refereeSeverity: "Vermelho",
+        squadStrength: "Superior",
+      });
+      expect(coherence.score).toBe(100);
+      expect(coherence.issues).toHaveLength(0);
+    }
+
+    // Away Equilibrado vs 3-3-2-2 -> respects v1.5.0 away 4-3-3 guard -> 4-5-1, 100/100
+    const awayVs3322 = calculateCounterTactic({
+      opponentFormation: "3-3-2-2",
+      opponentStyle: "Remate de Longe",
+      venue: "Fora",
+      opponentStadiumLevel: 1,
+      squadStrength: "Equilibrado",
+      refereeSeverity: "Amarelo",
+      opponentTrainingCamp: false,
+    });
+    expect(awayVs3322.primary.formation).toBe("4-5-1");
+    expect(awayVs3322.primary.playStyle).toBe("Remate de Longe");
+    expect(
+      evaluateTacticCoherence({
+        formation: awayVs3322.primary.formation,
+        playStyle: awayVs3322.primary.playStyle,
+        marking: awayVs3322.primary.marking,
+        offsideTrap: awayVs3322.primary.offsideTrap,
+        sliders: awayVs3322.primary.sliders,
+        aggression: awayVs3322.primary.aggression,
+        lineInstructions: awayVs3322.primary.lineInstructions,
+        refereeSeverity: "Amarelo",
+        squadStrength: "Equilibrado",
+      }).score
+    ).toBe(100);
+  });
 });

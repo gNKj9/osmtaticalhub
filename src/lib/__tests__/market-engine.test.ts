@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateFlipSweetSpot,
+  classifyTargetValueRatio,
+  compareMarketTargets,
   computeFlippingAnalytics,
   computeReinvestmentPlan,
   DEFAULT_MARKET_RULES,
   evaluateListingPricing,
+  evaluateMarketTarget,
   getHoursSinceListed,
   getMaxAllowedListPrice,
   type TradeAnalyticsRecord,
@@ -364,5 +367,92 @@ describe("OSM Market Engine (Flipping Sweet Spot & Analytics)", () => {
     });
     expect(sweet.maxPrice).toBe(12.0);
     expect(sweet.optimalPrice).toBeLessThanOrEqual(12.0);
+  });
+
+  it("11. Evaluates and compares up to 3 market targets (ratio grade, flip profit, sector impact & priority sector)", () => {
+    expect(classifyTargetValueRatio(1.27)).toBe("Pechincha");
+    expect(classifyTargetValueRatio(1.35)).toBe("Pechincha");
+    expect(classifyTargetValueRatio(1.45)).toBe("Justo");
+    expect(classifyTargetValueRatio(1.55)).toBe("Justo");
+    expect(classifyTargetValueRatio(1.61)).toBe("Caro");
+
+    const slotCtx = {
+      gkRating: 81,
+      defRating: 80,
+      midRating: 78,
+      attRating: 86,
+      prioritySector: "MED" as const,
+      clubFunds: 22.5,
+    };
+
+    const casemiro = evaluateMarketTarget(
+      {
+        id: "t1",
+        name: "Casemiro",
+        sector: "MED",
+        age: 34,
+        overall: 81,
+        baseValue: 7.5,
+        askPrice: 9.5,
+      },
+      slotCtx
+    );
+    expect(casemiro.priceToBaseRatio).toBe(1.27);
+    expect(casemiro.valueGrade).toBe("Pechincha");
+    expect(casemiro.deltaVsSector).toBe(3);
+    expect(casemiro.fillsPrioritySector).toBe(true);
+    expect(casemiro.withinCurrentFunds).toBe(true);
+    expect(casemiro.impactSummary).toContain("+3 OVR face à média MÉD 78");
+    expect(casemiro.impactSummary).toContain("Tapa setor prioritário");
+    expect(casemiro.sweetSpotProfit).toBeGreaterThan(0);
+    expect(casemiro.maxCapPrice).toBe(18.75);
+
+    const comparison = compareMarketTargets(
+      [
+        {
+          id: "t1",
+          name: "Casemiro",
+          sector: "MED",
+          age: 34,
+          overall: 81,
+          baseValue: 7.5,
+          askPrice: 9.5,
+        },
+        {
+          id: "t2",
+          name: "Thiaw",
+          sector: "DEF",
+          age: 25,
+          overall: 87,
+          baseValue: 10.5,
+          askPrice: 16.9,
+        },
+        {
+          id: "t3",
+          name: "Overpriced",
+          sector: "ATA",
+          age: 28,
+          overall: 80,
+          baseValue: 6.0,
+          askPrice: 15.0,
+        },
+        // 4th entry must be ignored (max 3 targets)
+        {
+          id: "t4",
+          name: "Ignored",
+          sector: "GR",
+          age: 22,
+          overall: 95,
+          baseValue: 10.0,
+          askPrice: 11.0,
+        },
+      ],
+      slotCtx
+    );
+
+    expect(comparison.evaluations).toHaveLength(3);
+    expect(comparison.evaluations[1]?.deltaVsSector).toBe(7);
+    expect(comparison.evaluations[2]?.valueGrade).toBe("Caro");
+    expect(comparison.bestTargetId).toBe("t1");
   });
 });

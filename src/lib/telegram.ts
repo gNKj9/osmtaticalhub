@@ -6,12 +6,22 @@ export interface TelegramTrainingAlertInput {
   stateLabel: string;
 }
 
+export interface TelegramPreMatchAlertInput {
+  chatId: string;
+  clubName: string;
+  opponentName: string;
+  simulationTime: string;
+  minutesUntilKickoff: number;
+  missingItems: readonly string[];
+}
+
 export type TelegramSendResult =
   | { ok: true }
   | { ok: false; status: number; error: string };
 
-export async function sendTrainingTelegramAlert(
-  input: TelegramTrainingAlertInput
+async function sendTelegramTextMessage(
+  chatIdInput: string,
+  text: string
 ): Promise<TelegramSendResult> {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   if (!token) {
@@ -23,7 +33,7 @@ export async function sendTrainingTelegramAlert(
     };
   }
 
-  const chatId = input.chatId.trim();
+  const chatId = chatIdInput.trim();
   if (!chatId) {
     return {
       ok: false,
@@ -31,14 +41,6 @@ export async function sendTrainingTelegramAlert(
       error: "Define primeiro o Telegram Chat ID nas configurações de alertas.",
     };
   }
-
-  const text = [
-    `⚡ OSM Tactical Hub — Alerta de Treino`,
-    `🏟️ Clube: ${input.clubName}`,
-    `🎯 Setor: ${input.sector}`,
-    `👤 Jogador: ${input.playerName}`,
-    `⏱️ Estado: ${input.stateLabel}`,
-  ].join("\n");
 
   try {
     const res = await fetch(
@@ -75,4 +77,37 @@ export async function sendTrainingTelegramAlert(
       error: "Erro de rede ao contactar a API do Telegram.",
     };
   }
+}
+
+export async function sendTrainingTelegramAlert(
+  input: TelegramTrainingAlertInput
+): Promise<TelegramSendResult> {
+  const text = [
+    `⚡ OSM Tactical Hub — Alerta de Treino`,
+    `🏟️ Clube: ${input.clubName}`,
+    `🎯 Setor: ${input.sector}`,
+    `👤 Jogador: ${input.playerName}`,
+    `⏱️ Estado: ${input.stateLabel}`,
+  ].join("\n");
+
+  return sendTelegramTextMessage(input.chatId, text);
+}
+
+export async function sendPreMatchTelegramAlert(
+  input: TelegramPreMatchAlertInput
+): Promise<TelegramSendResult> {
+  const missingList =
+    input.missingItems.length > 0
+      ? input.missingItems.map((item) => `• ${item}`).join("\n")
+      : "• Verificar preparação";
+
+  const text = [
+    `🚨 OSM Tactical Hub — Alerta Pré-Jogo (T-${input.minutesUntilKickoff}m)`,
+    `🏟️ Clube: ${input.clubName}`,
+    `⚔️ Jogo: vs ${input.opponentName} (${input.simulationTime})`,
+    `⚠️ Itens em falta na Checklist:`,
+    missingList,
+  ].join("\n");
+
+  return sendTelegramTextMessage(input.chatId, text);
 }

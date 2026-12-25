@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   evaluateMatchReadiness,
+  findPendingMatchesForPreMatchAlert,
   MATCH_READINESS_ITEMS,
   READINESS_URGENT_WINDOW_MINUTES,
 } from "@/lib/match-readiness";
@@ -109,5 +110,106 @@ describe("OSM Matchday Readiness Checklist", () => {
     expect(incompleteWithBonus.completedCount).toBe(1);
     expect(incompleteWithBonus.isReady).toBe(false);
     expect(incompleteWithBonus.hasNationalityBonus).toBe(true);
+  });
+
+  it("5. Selects PENDING matches inside the T-15..20 min kickoff window with missing checklist items", () => {
+    const now = new Date(2026, 11, 25, 16, 20, 0); // 15 min before 16:35 kickoff
+
+    const candidates = findPendingMatchesForPreMatchAlert(
+      [
+        {
+          id: "m-alert",
+          status: "PENDING",
+          opponentName: "Frosinone (CPU)",
+          matchDate: new Date(2026, 11, 25, 0, 0, 0),
+          preMatchAlertSentAt: null,
+          prepLineupReady: true,
+          prepNoListedStarters: false, // missing!
+          prepSpecialistsReady: true,
+          prepSpySent: true,
+          slot: { slotNumber: 1, clubName: "Cagliari", simulationTime: "16:35" },
+        },
+        {
+          id: "m-ready",
+          status: "PENDING",
+          opponentName: "Parma",
+          matchDate: new Date(2026, 11, 25, 0, 0, 0),
+          preMatchAlertSentAt: null,
+          prepLineupReady: true,
+          prepNoListedStarters: true,
+          prepSpecialistsReady: true,
+          prepSpySent: true,
+          slot: { slotNumber: 2, clubName: "Torino", simulationTime: "16:35" },
+        },
+        {
+          id: "m-too-early",
+          status: "PENDING",
+          opponentName: "Inter",
+          matchDate: new Date(2026, 11, 25, 0, 0, 0),
+          preMatchAlertSentAt: null,
+          prepLineupReady: false,
+          slot: { slotNumber: 3, clubName: "Lecce", simulationTime: "19:00" },
+        },
+        {
+          id: "m-completed",
+          status: "COMPLETED",
+          opponentName: "Bologna",
+          matchDate: new Date(2026, 11, 25, 0, 0, 0),
+          preMatchAlertSentAt: null,
+          prepLineupReady: false,
+          slot: { slotNumber: 1, clubName: "Cagliari", simulationTime: "16:35" },
+        },
+      ],
+      now
+    );
+
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0]?.matchId).toBe("m-alert");
+    expect(candidates[0]?.minutesUntilKickoff).toBe(15);
+    expect(candidates[0]?.missingItems.map((i) => i.key)).toEqual([
+      "prepNoListedStarters",
+    ]);
+  });
+
+  it("6. Enforces idempotency via preMatchAlertSentAt and respects future matchDate", () => {
+    const now = new Date(2026, 11, 24, 16, 20, 0);
+
+    const candidates = findPendingMatchesForPreMatchAlert(
+      [
+        // Already alerted -> must NOT fire again
+        {
+          id: "m-already-sent",
+          status: "PENDING",
+          opponentName: "Bologna",
+          matchDate: new Date(2026, 11, 24, 10, 0, 0),
+          preMatchAlertSentAt: new Date(2026, 11, 24, 16, 18, 0),
+          prepLineupReady: false,
+          slot: { slotNumber: 1, clubName: "Cagliari", simulationTime: "16:35" },
+        },
+        // Scheduled for TOMORROW (25/12) -> must NOT fire on 24/12 16:20
+        {
+          id: "m-tomorrow",
+          status: "PENDING",
+          opponentName: "Frosinone (CPU)",
+          matchDate: new Date(2026, 11, 25, 0, 0, 0),
+          preMatchAlertSentAt: null,
+          prepLineupReady: false,
+          slot: { slotNumber: 1, clubName: "Cagliari", simulationTime: "16:35" },
+        },
+        // Kickoff already passed (16:00 vs now 16:20) -> must NOT fire
+        {
+          id: "m-past",
+          status: "PENDING",
+          opponentName: "Genoa",
+          matchDate: new Date(2026, 11, 24, 10, 0, 0),
+          preMatchAlertSentAt: null,
+          prepLineupReady: false,
+          slot: { slotNumber: 2, clubName: "Como", simulationTime: "16:00" },
+        },
+      ],
+      now
+    );
+
+    expect(candidates).toHaveLength(0);
   });
 });

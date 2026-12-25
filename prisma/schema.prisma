@@ -64,11 +64,12 @@ model MatchLog {
   sourcePreset      String   // "principal" | "conservadora" | "ofensiva" | "manual"
 
   // Preparação pré-jogo (Matchday Readiness)
-  prepLineupReady      Boolean @default(false)
-  prepNoListedStarters Boolean @default(false)
-  prepSpecialistsReady Boolean @default(false)
-  prepSpySent          Boolean @default(false)
-  prepNationalityBonus Boolean @default(false)
+  prepLineupReady      Boolean   @default(false)
+  prepNoListedStarters Boolean   @default(false)
+  prepSpecialistsReady Boolean   @default(false)
+  prepSpySent          Boolean   @default(false)
+  prepNationalityBonus Boolean   @default(false)
+  preMatchAlertSentAt  DateTime?
 
   // Resultado (opcional para guardar como "Pendente")
   status            String   @default("PENDING") // "PENDING" | "COMPLETED"

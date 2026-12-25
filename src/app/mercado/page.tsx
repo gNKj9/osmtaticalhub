@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Calculator, CheckCircle2, Compass, Tag } from "lucide-react";
 import { useSlots } from "@/context/slot-context";
+import { computeReinvestmentPlan } from "@/lib/market-engine";
 import type { TransferTradeDTO } from "@/lib/transfer-validation";
 import type { ScoutCriteria } from "@/lib/scout-helper";
 import { FlipCalculatorView } from "@/components/market/flip-calculator-view";
+import { TargetComparator } from "@/components/market/target-comparator";
 import { TransferListView } from "@/components/market/transfer-list-view";
 import { ScoutBuilderView } from "@/components/market/scout-builder-view";
 import {
@@ -58,6 +60,21 @@ export default function MercadoPage() {
   const activeSlotListedCount = activeSlot
     ? (listedCountBySlot[activeSlot.id] ?? 0)
     : trades.filter((t) => t.status === "LISTED").length;
+
+  const activeSlotListedTrades = useMemo(
+    () =>
+      trades.filter(
+        (t) =>
+          t.status === "LISTED" &&
+          (!activeSlot || t.slotId === activeSlot.id)
+      ),
+    [trades, activeSlot]
+  );
+
+  const reinvestmentPlan = useMemo(
+    () => computeReinvestmentPlan(activeSlot, activeSlotListedTrades),
+    [activeSlot, activeSlotListedTrades]
+  );
 
   function handleOpenModal(nextDraft: TransferDraft | null) {
     setDraft(nextDraft);
@@ -209,7 +226,13 @@ export default function MercadoPage() {
       )}
 
       {subView === "calculator" && (
-        <FlipCalculatorView onListPlayer={(d) => handleOpenModal(d)} />
+        <div className="space-y-6">
+          <FlipCalculatorView onListPlayer={(d) => handleOpenModal(d)} />
+          <TargetComparator
+            activeSlot={activeSlot}
+            reinvestmentPlan={reinvestmentPlan}
+          />
+        </div>
       )}
 
       {subView === "list" && (

@@ -9,12 +9,14 @@ import {
   FlaskConical,
   Home,
   Plane,
+  ShieldAlert,
   Sliders,
   Sparkles,
   TrendingDown,
   Trophy,
 } from "lucide-react";
 import type { MatchLogDTO } from "@/lib/match-validation";
+import type { TacticMetaOverrideDTO } from "@/lib/meta-pack-schema";
 import type { SlotDTO } from "@/lib/slot-validation";
 import {
   computeExtraMetaStats,
@@ -22,6 +24,12 @@ import {
   filterMatchesForMeta,
   type ConfidenceLevel,
 } from "@/lib/meta-analytics";
+import {
+  computeFormationStyleEffectiveness,
+  computeRefereeDisciplineMatrix,
+  detectRulesUnderReview,
+  type DisciplineRiskLevel,
+} from "@/lib/learning-loop";
 import { OPPONENT_FORMATIONS } from "@/lib/tactics-types";
 import { RankBadge } from "@/components/ui/osm-icons";
 
@@ -29,6 +37,19 @@ interface MetaLabViewProps {
   matches: MatchLogDTO[];
   loading: boolean;
   activeSlot: SlotDTO | null;
+  overrides?: TacticMetaOverrideDTO[];
+  onGoToCalculator?: () => void;
+}
+
+function getRiskBadgeClass(risk: DisciplineRiskLevel): string {
+  switch (risk) {
+    case "Alto":
+      return "border-rose-400/60 bg-rose-600/25 text-rose-100";
+    case "Moderado":
+      return "border-[#FFB020]/60 bg-[#FFB020]/15 text-amber-200";
+    case "Baixo":
+      return "border-[#4CC827]/55 bg-[#4CC827]/15 text-[#9CF881]";
+  }
 }
 
 function getConfidenceBadgeClass(level: ConfidenceLevel): string {
@@ -46,6 +67,8 @@ export function MetaLabView({
   matches,
   loading,
   activeSlot,
+  overrides = [],
+  onGoToCalculator,
 }: MetaLabViewProps) {
   const [showAllSlots, setShowAllSlots] = useState(true);
   const [opponentFormation, setOpponentFormation] = useState<string>("ALL");
@@ -69,6 +92,21 @@ export function MetaLabView({
   const extraStats = useMemo(
     () => computeExtraMetaStats(filteredMatches),
     [filteredMatches]
+  );
+
+  const formationStyleRows = useMemo(
+    () => computeFormationStyleEffectiveness(filteredMatches),
+    [filteredMatches]
+  );
+
+  const disciplineRows = useMemo(
+    () => computeRefereeDisciplineMatrix(filteredMatches),
+    [filteredMatches]
+  );
+
+  const rulesUnderReview = useMemo(
+    () => detectRulesUnderReview(filteredMatches, overrides),
+    [filteredMatches, overrides]
   );
 
   const {
@@ -479,6 +517,223 @@ export function MetaLabView({
                   </div>
                 </div>
               ))}
+            </div>
+          </section>
+
+          {/* Analytics & Learning Loop Section (v1.6.0) */}
+          <section
+            data-testid="learning-loop-analytics-section"
+            className="space-y-4"
+          >
+            {/* Pack Review Flag Banner */}
+            {rulesUnderReview.length > 0 && (
+              <div
+                data-testid="rules-under-review-panel"
+                className="osm-card space-y-2.5 border-rose-400/60 bg-rose-950/35 p-4 sm:p-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 text-rose-400" />
+                    <h3 className="font-display text-base font-extrabold tracking-wider text-rose-200 uppercase">
+                      Regras sob Revisão ({rulesUnderReview.length})
+                    </h3>
+                  </div>
+                  {onGoToCalculator && (
+                    <button
+                      type="button"
+                      onClick={onGoToCalculator}
+                      className="osm-pill-amber rounded-lg px-3 py-1 font-display text-xs font-extrabold tracking-wider uppercase"
+                    >
+                      Testar no Sandbox
+                    </button>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  {rulesUnderReview.map((rule) => (
+                    <div
+                      key={rule.key}
+                      className="rounded-xl border border-rose-400/40 bg-[#051B2D]/85 p-3 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-display text-sm font-extrabold text-white uppercase">
+                          {rule.usedFormation} vs {rule.opponentFormation}
+                          {rule.isPackRule && (
+                            <span className="ml-2 rounded bg-[#F5B82E]/20 px-1.5 py-0.5 text-[10px] text-[#FFE17D]">
+                              Pack Ativo
+                            </span>
+                          )}
+                        </span>
+                        <span className="font-mono-tabular font-bold text-rose-300">
+                          {rule.reason}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-relaxed text-sky-100/85">
+                        {rule.suggestion}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Formation + Style Effectiveness & Referee Discipline Grid */}
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              {/* Formation & Style Effectiveness */}
+              <div className="osm-card p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <BarChart3 className="h-4 w-4 text-[#38C4FF]" />
+                    <h3 className="osm-card-gold-title text-base">
+                      Eficácia por Formação & Estilo
+                    </h3>
+                  </div>
+                  <span className="font-mono-tabular text-[11px] text-sky-200/75">
+                    {formationStyleRows.length} tática(s)
+                  </span>
+                </div>
+
+                <div className="mt-3 space-y-2">
+                  {formationStyleRows.map((row) => (
+                    <div
+                      key={row.key}
+                      className="osm-card-inset rounded-xl p-3 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-display text-sm font-extrabold text-white uppercase">
+                          <span className="text-[#F5B82E]">
+                            {row.usedFormation}
+                          </span>{" "}
+                          · {row.usedStyle}
+                        </span>
+                        <span className="font-display text-base font-extrabold text-[#4CC827] font-mono-tabular">
+                          {row.winRate.toFixed(1)}% ({row.wins}V-{row.draws}E-
+                          {row.losses}D)
+                        </span>
+                      </div>
+
+                      <div className="mt-2 grid grid-cols-3 gap-2 font-mono-tabular text-[11px] text-sky-200/85">
+                        <div>
+                          <span className="block text-[10px] text-sky-300/70">
+                            Posse Média
+                          </span>
+                          <strong className="text-[#38C4FF]">
+                            {row.avgPossession !== null
+                              ? `${row.avgPossession.toFixed(0)}%`
+                              : "—"}
+                          </strong>
+                        </div>
+                        <div>
+                          <span className="block text-[10px] text-sky-300/70">
+                            Remates (F/C)
+                          </span>
+                          <strong className="text-white">
+                            {row.avgShotsFor !== null &&
+                            row.avgShotsAgainst !== null
+                              ? `${row.avgShotsFor.toFixed(1)} / ${row.avgShotsAgainst.toFixed(1)}`
+                              : "—"}
+                          </strong>
+                        </div>
+                        <div>
+                          <span className="block text-[10px] text-sky-300/70">
+                            Conversão Média
+                          </span>
+                          <strong className="text-[#F5B82E]">
+                            {row.avgConversionRate !== null
+                              ? `${row.avgConversionRate.toFixed(0)}%`
+                              : "—"}
+                          </strong>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Referee + Tackling Discipline Matrix */}
+              <div className="osm-card p-4 sm:p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <ShieldAlert className="h-4 w-4 text-[#FFB020]" />
+                    <h3 className="osm-card-gold-title text-base">
+                      Disciplina por Árbitro & Desarme
+                    </h3>
+                  </div>
+                  <span className="font-mono-tabular text-[11px] text-sky-200/75">
+                    {disciplineRows.length} par(es)
+                  </span>
+                </div>
+
+                <div className="mt-3 space-y-2">
+                  {disciplineRows.map((row) => (
+                    <div
+                      key={row.key}
+                      className="osm-card-inset rounded-xl p-3 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-display text-sm font-extrabold text-white uppercase">
+                          Árbitro{" "}
+                          <span className="text-[#F5B82E]">
+                            {row.refereeColor}
+                          </span>{" "}
+                          + {row.usedAggression}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono-tabular text-[11px] text-sky-200/75">
+                            {row.matches}J
+                          </span>
+                          <span
+                            className={`rounded-md border px-2 py-0.5 font-display text-[10px] font-extrabold tracking-wider uppercase ${getRiskBadgeClass(
+                              row.riskLevel
+                            )}`}
+                          >
+                            Risco {row.riskLevel}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="mt-2 grid grid-cols-3 gap-2 font-mono-tabular text-[11px] text-sky-200/85">
+                        <div>
+                          <span className="block text-[10px] text-sky-300/70">
+                            Faltas / jogo
+                          </span>
+                          <strong className="text-white">
+                            {row.avgFouls !== null
+                              ? row.avgFouls.toFixed(1)
+                              : "—"}
+                          </strong>
+                        </div>
+                        <div>
+                          <span className="block text-[10px] text-sky-300/70">
+                            Amarelos / jogo
+                          </span>
+                          <strong className="text-yellow-300">
+                            {row.avgYellows !== null
+                              ? row.avgYellows.toFixed(2)
+                              : "—"}
+                          </strong>
+                        </div>
+                        <div>
+                          <span className="block text-[10px] text-sky-300/70">
+                            Vermelhos / jogo
+                          </span>
+                          <strong
+                            className={
+                              row.avgReds !== null && row.avgReds > 0
+                                ? "text-rose-400"
+                                : "text-[#9CF881]"
+                            }
+                          >
+                            {row.avgReds !== null
+                              ? row.avgReds.toFixed(2)
+                              : "—"}
+                          </strong>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </section>
 

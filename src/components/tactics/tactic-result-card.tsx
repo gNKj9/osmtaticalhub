@@ -5,6 +5,7 @@ import {
   Award,
   CalendarPlus,
   Flame,
+  History,
   Info,
   Shield,
   ShieldAlert,
@@ -23,7 +24,12 @@ import type {
   LearningLoopResult,
   PresetProvenance,
 } from "@/lib/meta-analytics";
-import type { SourcePreset } from "@/lib/match-validation";
+import {
+  getTacticHistoryBadge,
+  type RuleUnderReviewAlert,
+  type TacticHistoryBadge,
+} from "@/lib/learning-loop";
+import type { MatchLogDTO, SourcePreset } from "@/lib/match-validation";
 import type {
   AggressionLevel,
   TacticalRecommendation,
@@ -105,6 +111,30 @@ function ProvenanceBadge({
   );
 }
 
+function HistoryBadgePill({
+  badge,
+  testId,
+}: {
+  badge: TacticHistoryBadge | null;
+  testId?: string;
+}) {
+  if (!badge) return null;
+  const cls =
+    badge.scope === "matchup"
+      ? "border-[#20B0FA]/60 bg-[#20B0FA]/15 text-[#8CE0FF]"
+      : "border-[#3589B8]/50 bg-[#051B2D]/85 text-sky-200";
+
+  return (
+    <span
+      data-testid={testId}
+      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono-tabular text-[10px] font-bold ${cls}`}
+    >
+      <History className="h-3 w-3 shrink-0 text-[#38C4FF]" />
+      <span>{badge.label}</span>
+    </span>
+  );
+}
+
 function getAggressionBadgeClass(aggression: AggressionLevel): string {
   switch (aggression) {
     case "Bruto":
@@ -169,12 +199,16 @@ function AlternativeCard({
   variant,
   coherence,
   provenance,
+  historyBadge,
+  reviewAlert,
   onLogMatch,
 }: {
   setup: TacticSetup;
   variant: "conservative" | "offensive";
   coherence: TacticCoherenceResult;
   provenance?: PresetProvenance;
+  historyBadge?: TacticHistoryBadge | null;
+  reviewAlert?: RuleUnderReviewAlert | null;
   onLogMatch?: (setup: TacticSetup, sourcePreset: SourcePreset) => void;
 }) {
   const isConservative = variant === "conservative";
@@ -221,7 +255,26 @@ function AlternativeCard({
             provenance={provenance}
             testId={`provenance-badge-${variant}`}
           />
+          <HistoryBadgePill
+            badge={historyBadge ?? null}
+            testId={`history-badge-${variant}`}
+          />
         </div>
+
+        {reviewAlert && (
+          <div
+            data-testid={`review-alert-${variant}`}
+            className="mt-2 flex items-start gap-2 rounded-lg border border-rose-400/55 bg-rose-950/45 px-2.5 py-1.5 text-[11px] text-rose-100"
+          >
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
+            <span>
+              <strong className="font-display tracking-wider uppercase">
+                Regra sob revisão:
+              </strong>{" "}
+              {reviewAlert.reason}.
+            </span>
+          </div>
+        )}
 
         {coherence.issues.length > 0 && (
           <div className="mt-2 space-y-1">
@@ -354,12 +407,16 @@ function AlternativeCard({
 export function TacticResultCard({
   recommendation,
   learningLoop = null,
+  matches = [],
+  rulesUnderReview = [],
   sectorContext,
   hasActiveOverride = false,
   onLogMatch,
 }: {
   recommendation: TacticalRecommendation;
   learningLoop?: LearningLoopResult | null;
+  matches?: readonly MatchLogDTO[];
+  rulesUnderReview?: readonly RuleUnderReviewAlert[];
   sectorContext?: {
     ownDefRating?: number | null;
     opponentAttRating?: number | null;
@@ -369,6 +426,30 @@ export function TacticResultCard({
 }) {
   const { primary, conservative, offensive, alerts, appliedModifiers, profileUsed, input } =
     recommendation;
+
+  const primaryHistory = getTacticHistoryBadge(matches, {
+    usedFormation: primary.formation,
+    opponentFormation: input.opponentFormation,
+  });
+  const conservativeHistory = getTacticHistoryBadge(matches, {
+    usedFormation: conservative.formation,
+    opponentFormation: input.opponentFormation,
+  });
+  const offensiveHistory = getTacticHistoryBadge(matches, {
+    usedFormation: offensive.formation,
+    opponentFormation: input.opponentFormation,
+  });
+
+  const findReviewAlert = (formation: string) =>
+    rulesUnderReview.find(
+      (r) =>
+        r.usedFormation === formation &&
+        r.opponentFormation === input.opponentFormation
+    ) ?? null;
+
+  const primaryReviewAlert = findReviewAlert(primary.formation);
+  const conservativeReviewAlert = findReviewAlert(conservative.formation);
+  const offensiveReviewAlert = findReviewAlert(offensive.formation);
 
   const primaryCoherence = evaluateTacticCoherence({
     formation: primary.formation,
@@ -482,14 +563,22 @@ export function TacticResultCard({
           </div>
         </div>
 
-        {/* Learning Loop Provenance & Promotion Strip */}
-        {learningLoop && (
+        {/* Learning Loop Provenance, History Badge & Promotion Strip */}
+        {(learningLoop || primaryHistory) && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <ProvenanceBadge
-              provenance={learningLoop.provenance.primary}
-              testId="provenance-badge-primary"
-            />
-            {learningLoop.promotedFrom && learningLoop.originalPrimaryLabel && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {learningLoop && (
+                <ProvenanceBadge
+                  provenance={learningLoop.provenance.primary}
+                  testId="provenance-badge-primary"
+                />
+              )}
+              <HistoryBadgePill
+                badge={primaryHistory}
+                testId="history-badge-primary"
+              />
+            </div>
+            {learningLoop?.promotedFrom && learningLoop.originalPrimaryLabel && (
               <span
                 data-testid="promoted-original-note"
                 className="font-mono-tabular text-[11px] text-amber-200/90"
@@ -501,6 +590,23 @@ export function TacticResultCard({
                 )
               </span>
             )}
+          </div>
+        )}
+
+        {primaryReviewAlert && (
+          <div
+            data-testid="review-alert-primary"
+            className="mt-3 flex items-start gap-2 rounded-xl border border-rose-400/60 bg-rose-950/50 px-3 py-2 text-xs text-rose-100"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+            <div>
+              <span className="font-display font-extrabold tracking-wider uppercase">
+                Regra sob revisão ({primaryReviewAlert.reason})
+              </span>
+              <p className="mt-0.5 text-[11px] opacity-90">
+                {primaryReviewAlert.suggestion}
+              </p>
+            </div>
           </div>
         )}
 
@@ -714,6 +820,8 @@ export function TacticResultCard({
           variant="conservative"
           coherence={conservativeCoherence}
           provenance={learningLoop?.provenance.conservative}
+          historyBadge={conservativeHistory}
+          reviewAlert={conservativeReviewAlert}
           onLogMatch={onLogMatch}
         />
         <AlternativeCard
@@ -721,6 +829,8 @@ export function TacticResultCard({
           variant="offensive"
           coherence={offensiveCoherence}
           provenance={learningLoop?.provenance.offensive}
+          historyBadge={offensiveHistory}
+          reviewAlert={offensiveReviewAlert}
           onLogMatch={onLogMatch}
         />
       </section>

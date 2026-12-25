@@ -34,6 +34,7 @@ import {
   computeRealEffectivenessSummary,
   evaluateLearningLoop,
 } from "@/lib/meta-analytics";
+import { detectRulesUnderReview } from "@/lib/learning-loop";
 import {
   findNextPendingMatchForSlot,
   mapPendingMatchToTacticsContext,
@@ -345,6 +346,11 @@ export default function ContraTaticasPage() {
   const realEffectiveness = useMemo(
     () => computeRealEffectivenessSummary(matches),
     [matches]
+  );
+
+  const rulesUnderReview = useMemo(
+    () => detectRulesUnderReview(matches, overrides),
+    [matches, overrides]
   );
 
   const refreshMatches = useCallback(async () => {
@@ -1028,7 +1034,10 @@ export default function ContraTaticasPage() {
               <span className="block font-display text-xs font-bold tracking-wider text-sky-200 uppercase">
                 Severidade do Árbitro
               </span>
-              <div className="mt-2 grid grid-cols-5 gap-1.5">
+              <div
+                data-testid="referee-severity-grid"
+                className="mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-5"
+              >
                 {REFEREE_SEVERITIES.map((color) => {
                   const selected = refereeSeverity === color;
                   const styles = REFEREE_STYLE[color];
@@ -1036,16 +1045,20 @@ export default function ContraTaticasPage() {
                     <button
                       key={color}
                       type="button"
+                      data-testid={`referee-btn-${color.toLowerCase()}`}
                       onClick={() => setRefereeSeverity(color)}
-                      className={`flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2 text-[11px] font-bold transition ${
+                      className={`flex flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-[11px] font-bold transition last:col-span-2 sm:last:col-span-1 ${
                         selected
                           ? styles.activeBorder
                           : "osm-card-inset text-sky-100/75 hover:border-[#20B0FA]/60"
                       }`}
                     >
-                      <span className={`h-3.5 w-3.5 rounded-full ${styles.dot} shadow`} />
-                      <span className="truncate">{color}</span>
-                      <span className="w-full truncate text-center text-[9px] font-medium text-sky-200/70">
+                      <span className={`h-3.5 w-3.5 shrink-0 rounded-full ${styles.dot} shadow`} />
+                      <span className="leading-tight">{color}</span>
+                      <span
+                        data-testid={`referee-sublabel-${color.toLowerCase()}`}
+                        className="text-center text-[10px] leading-tight font-medium whitespace-normal text-sky-200/80"
+                      >
                         {REFEREE_OSM_LABELS[color]}
                       </span>
                     </button>
@@ -1200,6 +1213,8 @@ export default function ContraTaticasPage() {
             <TacticResultCard
               recommendation={recommendation}
               learningLoop={learningLoop}
+              matches={matches}
+              rulesUnderReview={rulesUnderReview}
               hasActiveOverride={hasActiveOverride}
               sectorContext={{
                 ownDefRating:
@@ -1336,6 +1351,8 @@ export default function ContraTaticasPage() {
           matches={matches}
           loading={matchesLoading}
           activeSlot={activeSlot}
+          overrides={overrides}
+          onGoToCalculator={() => setSubView("calculator")}
         />
       )}
 

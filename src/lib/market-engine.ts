@@ -512,3 +512,194 @@ export function computeReinvestmentPlan(
     summaryText,
   };
 }
+
+export type TargetValueGrade = "Pechincha" | "Justo" | "Caro";
+
+export interface MarketTargetInput {
+  id: string;
+  name: string;
+  sector: ScoutPositionCode;
+  age: number;
+  overall: number;
+  baseValue: number;
+  askPrice: number;
+}
+
+export interface TargetSlotContext {
+  gkRating?: number | null;
+  defRating?: number | null;
+  midRating?: number | null;
+  attRating?: number | null;
+  prioritySector?: ScoutPositionCode | null;
+  clubFunds?: number | null;
+}
+
+export interface MarketTargetEvaluation {
+  id: string;
+  name: string;
+  sector: ScoutPositionCode;
+  sectorLabel: string;
+  age: number;
+  overall: number;
+  baseValue: number;
+  askPrice: number;
+  priceToBaseRatio: number;
+  valueGrade: TargetValueGrade;
+  sweetSpotPrice: number;
+  maxCapPrice: number;
+  sweetSpotProfit: number;
+  maxCapProfit: number;
+  sweetSpotRoi: number;
+  liquidity: LiquiditySpeed;
+  currentSectorRating: number | null;
+  deltaVsSector: number | null;
+  fillsPrioritySector: boolean;
+  withinCurrentFunds: boolean | null;
+  impactSummary: string;
+  score: number;
+}
+
+export interface TargetComparisonSummary {
+  evaluations: MarketTargetEvaluation[];
+  bestTargetId: string | null;
+}
+
+const SECTOR_LABEL_MAP: Record<ScoutPositionCode, string> = {
+  GR: "GR",
+  DEF: "DEF",
+  MED: "MÉD",
+  ATA: "ATA",
+};
+
+function getSlotRatingForSector(
+  slot: TargetSlotContext | null | undefined,
+  sector: ScoutPositionCode
+): number | null {
+  if (!slot) return null;
+  const raw =
+    sector === "GR"
+      ? slot.gkRating
+      : sector === "DEF"
+        ? slot.defRating
+        : sector === "MED"
+          ? slot.midRating
+          : slot.attRating;
+  return typeof raw === "number" && Number.isFinite(raw) && raw > 0
+    ? Math.round(raw)
+    : null;
+}
+
+export function classifyTargetValueRatio(ratio: number): TargetValueGrade {
+  if (ratio <= 1.35) return "Pechincha";
+  if (ratio <= 1.55) return "Justo";
+  return "Caro";
+}
+
+export function evaluateMarketTarget(
+  target: MarketTargetInput,
+  slotContext?: TargetSlotContext | null,
+  options: { isTransferMadness?: boolean; rules?: MarketRulesConfig } = {}
+): MarketTargetEvaluation {
+  const safeBase = Math.max(0.1, target.baseValue);
+  const safeAsk = Math.max(0.1, target.askPrice);
+  const safeAge = Math.max(15, Math.min(45, Math.round(target.age || 24)));
+  const safeOvr = Math.max(1, Math.min(150, Math.round(target.overall || 75)));
+
+  const priceToBaseRatio = round2(safeAsk / safeBase);
+  const valueGrade = classifyTargetValueRatio(priceToBaseRatio);
+
+  const flip = calculateFlipSweetSpot(
+    {
+      baseValue: safeBase,
+      buyPrice: safeAsk,
+      age: safeAge,
+      isTransferMadness: Boolean(options.isTransferMadness),
+    },
+    options.rules ?? DEFAULT_MARKET_RULES
+  );
+
+  const currentSectorRating = getSlotRatingForSector(slotContext, target.sector);
+  const deltaVsSector =
+    currentSectorRating !== null ? safeOvr - currentSectorRating : null;
+  const fillsPrioritySector =
+    slotContext?.prioritySector != null &&
+    slotContext.prioritySector === target.sector;
+
+  const withinCurrentFunds =
+    typeof slotContext?.clubFunds === "number" &&
+    Number.isFinite(slotContext.clubFunds)
+      ? safeAsk <= slotContext.clubFunds
+      : null;
+
+  const sectorLabel = SECTOR_LABEL_MAP[target.sector];
+  let impactSummary = `Alvo ${sectorLabel} (${safeOvr} OVR)`;
+  if (currentSectorRating !== null && deltaVsSector !== null) {
+    const signed = deltaVsSector > 0 ? `+${deltaVsSector}` : String(deltaVsSector);
+    impactSummary = `${signed} OVR face à média ${sectorLabel} ${currentSectorRating}`;
+  }
+  if (fillsPrioritySector) {
+    impactSummary += " · Tapa setor prioritário";
+  }
+
+  // Composite heuristic score to highlight best candidate among compared targets
+  const gradeScore =
+    valueGrade === "Pechincha" ? 30 : valueGrade === "Justo" ? 18 : 4;
+  const sectorScore =
+    deltaVsSector !== null ? Math.max(-10, Math.min(35, deltaVsSector * 2.5)) : 0;
+  const priorityScore = fillsPrioritySector ? 15 : 0;
+  const roiScore = Math.max(-10, Math.min(25, flip.estimatedRoi * 0.25));
+  const ageBonus = safeAge <= 25 ? 6 : safeAge <= 29 ? 2 : 0;
+  const score = round1(
+    gradeScore + sectorScore + priorityScore + roiScore + ageBonus
+  );
+
+  return {
+    id: target.id,
+    name: target.name.trim() || "Alvo sem nome",
+    sector: target.sector,
+    sectorLabel,
+    age: safeAge,
+    overall: safeOvr,
+    baseValue: round2(safeBase),
+    askPrice: round2(safeAsk),
+    priceToBaseRatio,
+    valueGrade,
+    sweetSpotPrice: flip.optimalPrice,
+    maxCapPrice: flip.maxPrice,
+    sweetSpotProfit: flip.estimatedProfit,
+    maxCapProfit: flip.maxProfit,
+    sweetSpotRoi: flip.estimatedRoi,
+    liquidity: flip.liquidity,
+    currentSectorRating,
+    deltaVsSector,
+    fillsPrioritySector,
+    withinCurrentFunds,
+    impactSummary,
+    score,
+  };
+}
+
+export function compareMarketTargets(
+  targets: readonly MarketTargetInput[],
+  slotContext?: TargetSlotContext | null,
+  options: { isTransferMadness?: boolean; rules?: MarketRulesConfig } = {}
+): TargetComparisonSummary {
+  const capped = targets.slice(0, 3);
+  const evaluations = capped.map((t) =>
+    evaluateMarketTarget(t, slotContext, options)
+  );
+
+  let bestTargetId: string | null = null;
+  let bestScore = -Infinity;
+  for (const ev of evaluations) {
+    if (ev.score > bestScore) {
+      bestScore = ev.score;
+      bestTargetId = ev.id;
+    }
+  }
+
+  return {
+    evaluations,
+    bestTargetId: evaluations.length > 1 ? bestTargetId : null,
+  };
+}

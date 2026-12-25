@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { timingSafeEqualStrings } from "@/lib/auth";
 import { evaluateSessionState } from "@/lib/training-engine";
-import { sendTrainingTelegramAlert } from "@/lib/telegram";
+import { findPendingMatchesForPreMatchAlert } from "@/lib/match-readiness";
+import {
+  sendPreMatchTelegramAlert,
+  sendTrainingTelegramAlert,
+} from "@/lib/telegram";
 
 async function authorizeCronRequest(
   request: Request
@@ -73,6 +77,23 @@ async function handleCron(request: Request) {
       orderBy: { endsAt: "asc" },
     });
 
+    const pendingMatches = await prisma.matchLog.findMany({
+      where: {
+        status: "PENDING",
+        preMatchAlertSentAt: null,
+      },
+      include: {
+        slot: {
+          select: {
+            slotNumber: true,
+            clubName: true,
+            simulationTime: true,
+          },
+        },
+      },
+      orderBy: { matchDate: "asc" },
+    });
+
     const telegramReady =
       config.telegramAlertsEnabled &&
       Boolean(config.telegramChatId?.trim()) &&
@@ -82,9 +103,11 @@ async function handleCron(request: Request) {
       return NextResponse.json({
         ok: true,
         checked: activeSessions.length,
+        checkedMatches: pendingMatches.length,
         telegramReady: false,
         sentLead: 0,
         sentDone: 0,
+        sentPreMatch: 0,
         skippedReason:
           "Alertas Telegram desativados ou sem TELEGRAM_BOT_TOKEN / Chat ID configurados.",
         errors: [],
@@ -95,6 +118,7 @@ async function handleCron(request: Request) {
     const now = new Date();
     let sentLead = 0;
     let sentDone = 0;
+    let sentPreMatch = 0;
     const errors: string[] = [];
 
     for (const session of activeSessions) {
@@ -154,12 +178,42 @@ async function handleCron(request: Request) {
       }
     }
 
+    // Check PENDING matches starting within the next 15–20 minutes with incomplete readiness checklist
+    const preMatchCandidates = findPendingMatchesForPreMatchAlert(
+      pendingMatches,
+      now
+    );
+
+    for (const candidate of preMatchCandidates) {
+      const sendRes = await sendPreMatchTelegramAlert({
+        chatId,
+        clubName: candidate.clubName,
+        opponentName: candidate.opponentName,
+        simulationTime: candidate.simulationTime,
+        minutesUntilKickoff: candidate.minutesUntilKickoff,
+        missingItems: candidate.missingItems.map((i) => i.label),
+      });
+
+      if (!sendRes.ok) {
+        errors.push(`match:${candidate.matchId}: ${sendRes.error}`);
+        continue;
+      }
+
+      sentPreMatch += 1;
+      await prisma.matchLog.update({
+        where: { id: candidate.matchId },
+        data: { preMatchAlertSentAt: now },
+      });
+    }
+
     return NextResponse.json({
       ok: true,
       checked: activeSessions.length,
+      checkedMatches: pendingMatches.length,
       telegramReady,
       sentLead,
       sentDone,
+      sentPreMatch,
       errors,
     });
   } catch (error) {
