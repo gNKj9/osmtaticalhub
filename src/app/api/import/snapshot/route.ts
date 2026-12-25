@@ -238,6 +238,7 @@ export async function POST(request: Request) {
         });
 
         const matchPayload = {
+          clubNameSnapshot: slot.clubName,
           opponentName: nm.opponentName,
           opponentFormation: nm.opponentFormation,
           opponentStyle: nm.opponentStyle,

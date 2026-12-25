@@ -65,6 +65,11 @@ export async function POST(request: Request) {
     const created = await prisma.matchLog.create({
       data: {
         slotId: rest.slotId,
+        clubNameSnapshot:
+          typeof body.clubNameSnapshot === "string" &&
+          body.clubNameSnapshot.trim().length > 0
+            ? body.clubNameSnapshot.trim().slice(0, 80)
+            : slot.clubName,
         matchDate: matchDateObj,
         opponentName: rest.opponentName,
         opponentFormation: rest.opponentFormation,

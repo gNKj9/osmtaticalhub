@@ -39,8 +39,9 @@ export interface MatchSlotSummary {
 
 export interface MatchLogDTO {
   id: string;
-  slotId: string;
-  slot?: MatchSlotSummary;
+  slotId: string | null;
+  slot?: MatchSlotSummary | null;
+  clubNameSnapshot?: string | null;
   createdAt: string;
   matchDate: string;
 
@@ -83,6 +84,7 @@ export interface MatchLogDTO {
 
 export interface MatchLogCreatePayload {
   slotId: string;
+  clubNameSnapshot?: string | null;
   matchDate?: string;
 
   opponentName: string;

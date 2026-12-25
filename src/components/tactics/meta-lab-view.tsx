@@ -124,6 +124,7 @@ export function MetaLabView({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            data-testid="meta-lab-scope-toggle"
             onClick={() => setShowAllSlots((v) => !v)}
             className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold tracking-wider uppercase transition ${
               showAllSlots ? "osm-pill-cyan" : "osm-pill-amber"
@@ -131,8 +132,8 @@ export function MetaLabView({
           >
             <span>
               {showAllSlots || !activeSlot
-                ? "Todos os Slots"
-                : `Slot: ${activeSlot.clubName}`}
+                ? "Global (Todas as Épocas)"
+                : `Clube atual: ${activeSlot.clubName}`}
             </span>
           </button>
 

@@ -113,6 +113,9 @@ export default function ContraTaticasPage() {
   const { slots, activeSlot } = useSlots();
 
   const [subView, setSubView] = useState<SubView>("calculator");
+  const [learningScope, setLearningScope] = useState<"global" | "slot">(
+    "global"
+  );
   const [matches, setMatches] = useState<MatchLogDTO[]>([]);
   const [matchesLoading, setMatchesLoading] = useState(true);
   const [squadPlayers, setSquadPlayers] = useState<SquadPlayerDTO[]>([]);
@@ -318,10 +321,17 @@ export default function ContraTaticasPage() {
     [effectiveCalcInput, mergedMatrix]
   );
 
+  const scopedLearningMatches = useMemo(() => {
+    if (learningScope === "slot" && activeSlot) {
+      return matches.filter((m) => m.slotId === activeSlot.id);
+    }
+    return matches;
+  }, [matches, learningScope, activeSlot]);
+
   const learningLoop = useMemo(
     () =>
       evaluateLearningLoop(
-        matches,
+        scopedLearningMatches,
         {
           opponentFormation: activeInput.opponentFormation,
           squadStrength: activeInput.squadStrength,
@@ -329,7 +339,7 @@ export default function ContraTaticasPage() {
         },
         baseRecommendation
       ),
-    [matches, activeInput, baseRecommendation]
+    [scopedLearningMatches, activeInput, baseRecommendation]
   );
 
   const recommendation = learningLoop.effectiveRecommendation;
@@ -346,13 +356,13 @@ export default function ContraTaticasPage() {
   );
 
   const realEffectiveness = useMemo(
-    () => computeRealEffectivenessSummary(matches),
-    [matches]
+    () => computeRealEffectivenessSummary(scopedLearningMatches),
+    [scopedLearningMatches]
   );
 
   const rulesUnderReview = useMemo(
-    () => detectRulesUnderReview(matches, overrides),
-    [matches, overrides]
+    () => detectRulesUnderReview(scopedLearningMatches, overrides),
+    [scopedLearningMatches, overrides]
   );
 
   const refreshMatches = useCallback(async () => {
@@ -1236,7 +1246,7 @@ export default function ContraTaticasPage() {
             <TacticResultCard
               recommendation={recommendation}
               learningLoop={learningLoop}
-              matches={matches}
+              matches={scopedLearningMatches}
               rulesUnderReview={rulesUnderReview}
               squadPlayers={squadPlayers}
               hasActiveOverride={hasActiveOverride}
@@ -1263,9 +1273,29 @@ export default function ContraTaticasPage() {
                     Eficácia Real & Evolução do Meta
                   </h3>
                 </div>
-                <span className="font-mono-tabular text-[11px] text-sky-200/75">
-                  {realEffectiveness.totalCompleted} jogos concluídos no Log
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="learning-scope-toggle"
+                    onClick={() =>
+                      setLearningScope((s) =>
+                        s === "global" ? "slot" : "global"
+                      )
+                    }
+                    className={`rounded-lg px-2.5 py-1 font-display text-[11px] font-extrabold tracking-wider uppercase transition ${
+                      learningScope === "global"
+                        ? "osm-pill-cyan"
+                        : "osm-pill-amber"
+                    }`}
+                  >
+                    {learningScope === "global" || !activeSlot
+                      ? "Global (Todas as Épocas)"
+                      : `Clube atual: ${activeSlot.clubName}`}
+                  </button>
+                  <span className="font-mono-tabular text-[11px] text-sky-200/75">
+                    {realEffectiveness.totalCompleted} jogos concluídos no Log
+                  </span>
+                </div>
               </div>
 
               {realEffectiveness.totalCompleted === 0 ? (

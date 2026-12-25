@@ -2,35 +2,40 @@
 
 [![Next.js](https://img.shields.io/badge/Next.js-15.5-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Prisma](https://img.shields.io/badge/Prisma-6.19-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io/)
+[![Prisma](https://img.shields.io/badge/Prisma-6.19-2D3748?logo=prisma&logoColor=white)](https://prisma.io/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-00E599?logo=postgresql&logoColor=black)](https://neon.tech/)
-[![Tests](https://img.shields.io/badge/Vitest-64%20passing-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
-[![Release](https://img.shields.io/badge/release-v1.4.0-f59e0b)](https://github.com/gNKj9/osmtaticalhub/releases)
+[![Tests](https://img.shields.io/badge/Vitest-88%20passing-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Release](https://img.shields.io/badge/release-v1.7.1-f59e0b)](https://github.com/gNKj9/osmtaticalhub/releases)
 
-Aplicação web companion para **Online Soccer Manager (OSM)** construída com **Next.js (App Router)**, **Prisma** e **PostgreSQL (Neon)**, desenhada com a identidade visual **Broadcast Stadium**. Centraliza gestão de slots, contra-táticas auto-evolutivas, flip de mercado, planeamento de olheiro e alertas automáticos de treinos no Telegram.
+Aplicação web companion pessoal para **Online Soccer Manager (OSM)** construída com **Next.js (App Router)**, **TypeScript strict**, **Prisma** e **PostgreSQL (Neon)**, com identidade visual **Broadcast Stadium** mobile-first. Reúne gestão multi-slot, otimização matemática de plantel, motor de contra-táticas com coerência garantida e Learning Loop entre épocas, análise de mercado e automação de alertas de treino/pré-jogo no Telegram.
 
 ---
 
 ## ✨ Funcionalidades Principais
 
 ### 🏟️ Gestão de Slots & Matchday (`/slots`)
-* **Painel Multi-Slot:** acompanhamento de fundos do clube, médias por setor (`GR / DEF / MÉD / ATA`), agenda de jogos e importação de snapshots JSON do plantel.
-* **Checklist de Preparação Pré-Jogo (*Matchday Readiness*):** 4 verificações críticas sincronizadas em base de dados (XI completo `11 + 7`, sem titulares à venda, especialistas revistos e Espião enviado) com destaque urgente nas últimas **2h30** antes da simulação e indicador opcional de **Bónus de Nacionalidade (6+)**.
+* **Painel Multi-Slot (até 4 clubes):** acompanhamento de fundos do clube, valor do plantel, médias reais por setor (`GR / DEF / MÉD / ATA`), nível de Relvado/Treinos, contagem decrescente para a simulação e importação de snapshots JSON.
+* **Checklist de Preparação Pré-Jogo (*Matchday Readiness*):** 4 verificações críticas sincronizadas em base de dados (`XI 11+7`, `Sem Listados`, `Especialistas`, `Espião`) com destaque automático nas últimas **2h30** antes do jogo e indicador opcional de **Bónus de Nacionalidade (6+)**.
 
-### 🧠 Motor Tático Auto-Evolutivo (`/contra-taticas`)
-* **Matriz Meta 2026/27 & Comparador Setor-a-Setor:** recomenda formação, estilo, instruções de linha, marcação, fora-de-jogo, desarme (ajustado ao rigor do árbitro) e sliders a partir do confronto real `GR / DEF / MÉD / ATA`.
-* **Validador de Coerência Tática (Score 0–100):** audita combinações contraditórias em tempo real (ex.: *Homem-a-Homem + Fora-de-Jogo*, *Bloco de 5/6 Defesas ou Contra-Ataque + Fora-de-Jogo*, sliders fora da banda do estilo ou pressão alta sob árbitro rigoroso) e inclui um **Simulador Sandbox**.
-* **Learning Loop (`MatchLog`):** agrega jogos concluídos por formação rival, diferencial de força e fator casa/fora, apresenta selos de confiança (**`Validado no teu Log`** vs. **`Heurística Meta`**) e promove automaticamente alternativas com melhor desempenho real (PPG com amostra `≥ 3`).
-* **Pacotes de Meta (*Meta Packs*):** overrides persistentes por matchup (`TacticMetaOverride`) com **Exportação e Importação JSON** validada via **Zod**.
+### 👥 Gestor de Plantel & Otimizador de XI (`/plantel`)
+* **CRUD & Importação Rápida:** gestão do plantel por slot (`SquadPlayer`) com toggles inline (`Listado`, `Treino`, `Castigo`, `Lesão`) e importação em lote (`merge` ou `replace`) por texto colado (`Nome | Pos | Ata | Def | OVR | Idade | Nacionalidade`) ou JSON validado por Zod.
+* **Otimizador Húngaro por Posições Verdes:** algoritmo exato de atribuição bipartida sobre as 17 formações suportadas, maximizando força efetiva com penalizações realistas de adaptação fora de posição, seleção dos 7 suplentes (`1 GR, 2 DEF, 2 MÉD, 2 ATA`) e deteção automática do **Bónus de Nacionalidade (6+)**.
+* **Comparador de Formações & Especialistas:** comparação lado a lado de 2 a 4 formações candidatas (ex.: `4-3-3A` vs `4-3-3B` vs `4-5-1`), gerador automático de **Especialistas** (Capitão, Penáltis, Livres, Cantos com limite estrito de 2 funções/jogador e alertas para jogadores listados) e validação real da regra **`DEF > 20`** nos avançados.
 
-### 💰 Mercado & Olheiro (`/mercado`)
-* **Lista de Transferências & Sweet Spot:** cálculo de margens líquidas, liquidez esperada e toggle de **Transfer Madness**.
-* **Alerta de Preço Lento (*Empancamento*):** sinaliza jogadores acima de `12M€` listados demasiado perto do teto `2.5×` fora de eventos, com ajuste de 1 clique para o preço Sweet Spot.
-* **Planeador de Reinvestimento & Scout Builder:** cruza fundos disponíveis, vendas ativas e défice por setor para projetar o orçamento e pré-preencher os filtros do Olheiro num clique.
+### 🧠 Motor de Contra-Táticas & Learning Loop (`/contra-taticas`)
+* **17 Formações & Coerência 100/100 Automática:** suporte nativo a todas as formações competitivas (incluindo `3-3-2-2`, `6-3-1A`, `5-4-1B`, `5-4-1A`, `5-2-3B`), clamps finais por banda de estilo (`Pelas Alas`, `Jogo de Passes`, `Contra-Ataque`), antídoto `3-4-3B` contra blocos de 5/6 defesas, proteção de risco contra `4-3-3A/B` fora de casa e notas contextuais (`DEF > 20` validado com `/plantel` + dica condicional de `Homem-a-Homem`).
+* **Auto-carregamento & Simulador Sandbox:** pré-carregamento automático do próximo jogo `PENDING` (com notas setor-a-setor), **Validador de Coerência (0–100)** em tempo real e atalho direto para comparar o XI em `/plantel`.
+* **Pacotes de Meta & Pack Competitivo Nogueira:** overrides persistentes (`TacticMetaOverride`) com **Import/Export JSON via Zod** e carregamento em 1 clique do **Pack Competitivo Nogueira (2025/26)** (17 regras higienizadas com Coerência 100/100).
+* **Learning Loop Permanente entre Épocas (`onDelete: SetNull`):** os registos de `MatchLog` sobrevivem à eliminação de slots antigos (`slotId: null` + `clubNameSnapshot`), alimentando globalmente os badges de histórico por matchup nos cartões, a tabela de eficácia por formação/estilo, a matriz de disciplina por rigor de árbitro/desarme e o sinalizador determinístico de **Regras sob Revisão** (`≥ 2` derrotas ou `< 35%` vitórias em `≥ 3` jogos).
 
-### ⏱️ Treinos & Alertas Telegram (`/treinos`)
-* **Gestão de Ciclos:** controlo dos 4 setores base + **5.º Treinador Universal** com percentagem de progresso e fila de rotação.
-* **Notificações em Background:** endpoint `/api/trainings/cron` autenticado via `Bearer CRON_SECRET` para disparar alertas automáticos no **Telegram** mesmo com a aplicação fechada.
+### 💰 Mercado, Alvos & Olheiro (`/mercado`)
+* **Calculadora Sweet Spot & Tolerância `2.5×`:** margens líquidas por faixa de liquidez, modo **Transfer Madness**, margem realista de arredondamento do OSM na validação de listagem e alertas de **Preço Lento (*Empancamento*)** acima de `12M€`.
+* **Comparador de Alvos:** avaliação simultânea de até 3 jogadores da Lista de Transferências com classificação automática de rácio (`Pechincha ≤ 1.35×` / `Justo ≤ 1.55×` / `Caro > 1.55×`), lucro projetado de flip e impacto real na média do setor do clube ativo.
+* **Planeador de Reinvestimento & Scout Builder:** projeta orçamento (`caixa + vendas ativas`), identifica o setor deficitário e pré-preenche os filtros do Olheiro num clique.
+
+### ⏱️ Treinos Zero Downtime & Alertas Telegram (`/treinos`)
+* **5 Setores + Relógio de Corte:** acompanhamento em tempo real dos 4 setores base + **5.º Treinador Universal** com `%` de progresso, fila de rotação e **Relógio de Corte de Janela Segura** sincronizado com o modo de evento (`8h` / `4h` / `2h`) e o próximo jogo `PENDING`.
+* **Cron Telegram em Background (`/api/trainings/cron`):** protegido por `Bearer CRON_SECRET`, dispara alertas automáticos quando um treino está a terminar/parado e um **alerta pré-jogo idempotente (T-15 min)** (`preMatchAlertSentAt`) sempre que existir algum item crítico em falta na Checklist Pré-Jogo.
 
 ---
 
@@ -38,11 +43,11 @@ Aplicação web companion para **Online Soccer Manager (OSM)** construída com *
 
 | Camada | Tecnologias |
 | :--- | :--- |
-| **Frontend** | Next.js 15.5 (App Router), React, TypeScript, Tailwind CSS (tema *Broadcast Stadium*, Barlow Condensed) |
-| **Backend & Validação** | Next.js Route Handlers, Middleware de autenticação por PIN, Zod |
+| **Frontend** | Next.js 15.5 (App Router), React 19, TypeScript strict (`noUncheckedIndexedAccess`), Tailwind CSS v4 (*Broadcast Stadium*, Barlow Condensed) |
+| **Backend & Validação** | Next.js Route Handlers, Middleware de autenticação por PIN (Web Crypto HMAC-SHA256), Zod |
 | **Base de Dados** | PostgreSQL (Neon) + Prisma ORM (`6.19`) |
-| **Testes** | Vitest (`64` testes unitários em `8` ficheiros de teste) |
-| **Automação & Deploy** | Vercel (auto-sync de schema em produção) + Telegram Bot API + Cron externo |
+| **Testes** | Vitest (`88` testes unitários em `11` ficheiros de teste) |
+| **Automação & Deploy** | Vercel (auto-sync Prisma em produção) + Telegram Bot API + Cron externo |
 
 ---
 
@@ -50,23 +55,27 @@ Aplicação web companion para **Online Soccer Manager (OSM)** construída com *
 
 ```text
 ├── prisma/
-│   └── schema.prisma              # Modelos Slot, MatchLog, TransferTrade, Training*, TacticMetaOverride
+│   └── schema.prisma                  # Slot, SquadPlayer, MatchLog (SetNull), TransferTrade, Training*, TacticMetaOverride
 ├── src/
-│   ├── middleware.ts              # Proteção global de rotas e APIs por PIN
+│   ├── middleware.ts                  # Proteção global de rotas e APIs por PIN
+│   ├── config/tactics-matrix.json     # Matriz calibrável das 17 formações
 │   ├── app/
-│   │   ├── slots/                 # Gestão de clubes, Hero Matchday e importador JSON
-│   │   ├── contra-taticas/        # Motor tático, comparador, Learning Loop e Meta Packs
-│   │   ├── mercado/               # Transferências, empancamento, reinvestimento e Olheiro
-│   │   ├── treinos/               # Ciclos, 5.º treinador, fila e config Telegram
-│   │   └── api/                   # Endpoints REST protegidos + cron de treinos
-│   ├── components/                # UI modular (market/, tactics/, training/, slots/)
+│   │   ├── slots/                     # Gestão de clubes, Hero Matchday, Checklist e importador JSON
+│   │   ├── plantel/                   # Gestor de plantel, Comparador de XI e Especialistas
+│   │   ├── contra-taticas/            # Motor tático, Coerência, Learning Loop, Match Log e Meta Packs
+│   │   ├── mercado/                   # Calculadora Sweet Spot, Comparador de Alvos, Lista e Olheiro
+│   │   ├── treinos/                   # 5 setores, Relógio de Corte, fila de rotação e config Telegram
+│   │   └── api/                       # Endpoints REST protegidos + cron de treinos & pré-jogo
+│   ├── components/                    # UI modular (layout/, slots/, squad/, tactics/, market/, training/)
 │   └── lib/
-│       ├── tactics-engine.ts      # Regras determinísticas, setor-a-setor e Coerência 0–100
-│       ├── meta-analytics.ts      # Learning Loop e agregação de eficácia real
-│       ├── meta-pack-schema.ts    # Schemas Zod de import/export de Meta Packs
-│       ├── market-engine.ts       # Sweet Spot, empancamento e reinvestimento
-│       ├── match-readiness.ts     # Prontidão pré-jogo e janela urgente < 2h30
-│       └── __tests__/             # Suite de testes Vitest
+│       ├── tactics-engine.ts          # Regras determinísticas, clamps 100/100, setor-a-setor e Coerência
+│       ├── packs/competitivo-nogueira.ts # Pack Competitivo Nogueira (2025/26) validado por Zod
+│       ├── learning-loop.ts           # Histórico por matchup, eficácia, disciplina e revisão de regras
+│       ├── meta-analytics.ts          # Agregação de meta e auto-promoção por PPG
+│       ├── squad-optimizer.ts         # Algoritmo húngaro, Especialistas, DEF > 20 e Relógio de Corte
+│       ├── market-engine.ts           # Sweet Spot, empancamento, reinvestimento e Comparador de Alvos
+│       ├── match-readiness.ts         # Checklist pré-jogo e seleção idempotente T-15 min
+│       └── __tests__/                 # Suite Vitest (88 testes em 11 ficheiros)
 └── package.json
 ```
 
@@ -86,20 +95,20 @@ npm install
 ```
 
 ### 3. Variáveis de Ambiente
-Copia o ficheiro de exemplo e preenche as tuas credenciais:
+Copia o ficheiro de exemplo e preenche as credenciais:
 
 ```bash
 cp .env.example .env
 ```
 
-Principais variáveis usadas em desenvolvimento e produção (consulta `.env.example` para a lista completa de autenticação):
-
 | Variável | Descrição |
 | :--- | :--- |
 | `DATABASE_URL` | Connection string *pooled* do PostgreSQL (runtime e `prisma generate`) |
 | `DATABASE_URL_UNPOOLED` | Connection string direta/*unpooled* (`directUrl` para `prisma db push`) |
-| `CRON_SECRET` | Segredo aleatório usado no header `Authorization: Bearer <CRON_SECRET>` do cron |
-| `TELEGRAM_BOT_TOKEN` | Token do bot criado no `@BotFather` para alertas de treino |
+| `APP_ACCESS_PIN` | PIN pessoal de acesso (opcional em desenvolvimento local; obrigatório em produção) |
+| `AUTH_SECRET` | Segredo aleatório para assinatura HMAC-SHA256 do cookie de sessão |
+| `CRON_SECRET` | Segredo usado no header `Authorization: Bearer <CRON_SECRET>` do cron |
+| `TELEGRAM_BOT_TOKEN` | Token do bot criado no `@BotFather` para alertas de treino e pré-jogo |
 
 ### 4. Base de Dados e Arranque
 ```bash
@@ -114,10 +123,11 @@ A aplicação ficará disponível em `http://localhost:3000`.
 ## 🧪 Scripts & Testes
 
 ```bash
-npm run dev      # Servidor de desenvolvimento
-npm test         # Executa toda a suite Vitest (64 testes)
-npm run lint     # Verificação ESLint
-npm run build    # Gera Prisma Client e compila Next.js (salta db push localmente)
+npm run dev          # Servidor de desenvolvimento
+npm test             # Executa toda a suite Vitest (88 testes em 11 ficheiros)
+npm run lint         # Verificação ESLint
+npm run build        # Gera Prisma Client e compila Next.js (salta db push localmente)
+npx prisma validate  # Valida integridade do schema Prisma
 ```
 
 ---
@@ -125,11 +135,11 @@ npm run build    # Gera Prisma Client e compila Next.js (salta db push localment
 ## ☁️ Deploy & Automação em Produção
 
 ### Sincronização Automática do Prisma na Vercel
-O script `"build"` deteta automaticamente o ambiente da Vercel:
+O script `"build"` deteta o ambiente da Vercel:
 * **Local / Preview:** executa `prisma generate && next build` sem tocar na base de dados de produção.
-* **Produção (`VERCEL_ENV="production"`):** executa `prisma db push --skip-generate` (sem `--accept-data-loss`, abortando o deploy em caso de alterações destrutivas) antes do `next build`.
+* **Produção (`VERCEL_ENV="production"`):** executa `prisma db push --skip-generate` (sem `--accept-data-loss`, abortando o deploy em alterações destrutivas) antes do `next build`.
 
-### Cronjob Externo para Alertas de Treino
+### Cronjob Externo (Treinos + Alerta Pré-Jogo T-15m)
 Configura um cronjob externo (ex.: `cron-job.org`) de **5 em 5 minutos**:
 * **Endpoint:** `GET https://<teu-dominio>/api/trainings/cron`
 * **Header:** `Authorization: Bearer <CRON_SECRET>`
@@ -138,10 +148,13 @@ Configura um cronjob externo (ex.: `cron-job.org`) de **5 em 5 minutos**:
 
 ## 🗺️ Histórico de Releases
 
-* **`v1.1.0`** — Redesign completo para o tema *Broadcast Stadium*
+* **`v1.1.0`** — Redesign visual *Broadcast Stadium*
 * **`v1.2.0`** — Importador de snapshot JSON, 5.º Treinador Universal e Raio-X tático
 * **`v1.3.0`** — Comparador Setor-a-Setor, Checklist Pré-Jogo, Planeador de Reinvestimento, Alerta de Empancamento e auto-sync Prisma na Vercel
-* **`v1.4.0`** — Validador de Coerência Tática (0–100), Learning Loop auto-evolutivo, Pacotes de Meta (Zod JSON) e indicador de Bónus de Nacionalidade (6+)
+* **`v1.4.0` – `v1.4.2`** — Validador de Coerência (0–100), Learning Loop inicial, Pacotes de Meta (Zod), auto-carregamento do próximo jogo `PENDING`, tolerância de arredondamento `2.5×` no mercado e clamps automáticos de coerência 100/100
+* **`v1.5.0`** — Antídoto `3-4-3B` contra blocos de 5/6 defesas, proteção de `4-3-3A/B` fora de casa, notas contextuais (`DEF > 20` e `Homem-a-Homem`) e **Pack Competitivo Nogueira (2025/26)**
+* **`v1.6.0`** — Suporte nativo `3-3-2-2`, fix mobile de árbitro em `390px`, Comparador de Alvos em `/mercado`, alerta pré-jogo Telegram (T-15m) e Learning Loop ativo (badges de histórico, eficácia formação/estilo, disciplina por árbitro e Regras sob Revisão)
+* **`v1.7.0` – `v1.7.1`** — Gestor de Plantel (`/plantel`) com algoritmo húngaro de posições verdes, Especialistas automáticos, validação real `DEF > 20`, Relógio de Corte em `/treinos` e preservação permanente do `MatchLog` entre épocas (`onDelete: SetNull` + `clubNameSnapshot`)
 
 ---
 

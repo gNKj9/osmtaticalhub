@@ -17,7 +17,10 @@ export type LearningMatchRecord = Pick<
   | "shotAccuracyFor"
   | "possessionFor"
   | "notes"
->;
+> & {
+  slotId?: string | null;
+  clubNameSnapshot?: string | null;
+};
 
 export interface TacticHistoryBadge {
   scope: "matchup" | "formation";

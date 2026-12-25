@@ -12,7 +12,8 @@ export type ConfidenceLevel = "Baixa" | "Média" | "Alta";
 
 export interface AnalyticsMatchRecord {
   id: string;
-  slotId: string;
+  slotId: string | null;
+  clubNameSnapshot?: string | null;
   status: string;
   isHome: boolean;
   opponentFormation: string;

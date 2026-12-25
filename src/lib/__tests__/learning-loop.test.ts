@@ -256,4 +256,85 @@ describe("OSM Active Learning Loop (MatchLog Analytics)", () => {
     expect(alerts[1]?.isPackRule).toBe(false);
     expect(alerts[1]?.winRate).toBe(0);
   });
+
+  it("5. Aggregates archived MatchLogs (slotId: null + clubNameSnapshot) seamlessly alongside active slot matches across seasons", () => {
+    const crossSeasonLog: LearningMatchRecord[] = [
+      // Archived match from a deleted previous-season slot
+      makeMatch({
+        slotId: null,
+        clubNameSnapshot: "Cagliari (Época 1)",
+        usedFormation: "4-3-3B",
+        usedStyle: "Pelas Alas",
+        opponentFormation: "3-3-2-2",
+        refereeColor: "Vermelho",
+        usedAggression: "Cuidadoso",
+        goalsFor: 3,
+        goalsAgainst: 0,
+        shotsFor: 14,
+        shotsAgainst: 3,
+        possessionFor: 62,
+        notes: "Faltas 7 vs 12 | Cartões: 0 amarelos / 0 vermelhos nosso",
+      }),
+      // Active match from current slot
+      makeMatch({
+        slotId: "slot-active-2",
+        clubNameSnapshot: "Benfica",
+        usedFormation: "4-3-3B",
+        usedStyle: "Pelas Alas",
+        opponentFormation: "3-3-2-2",
+        refereeColor: "Vermelho",
+        usedAggression: "Cuidadoso",
+        goalsFor: 2,
+        goalsAgainst: 1,
+        shotsFor: 12,
+        shotsAgainst: 5,
+        possessionFor: 58,
+        notes: "Faltas 9 vs 11 | Cartões: 1 amarelo / 0 vermelhos nosso",
+      }),
+      // Two archived losses that must still trigger Rule Under Review globally
+      makeMatch({
+        slotId: null,
+        clubNameSnapshot: "Cagliari (Época 1)",
+        usedFormation: "4-5-1",
+        usedStyle: "Remate de Longe",
+        opponentFormation: "4-3-3A",
+        goalsFor: 0,
+        goalsAgainst: 2,
+      }),
+      makeMatch({
+        slotId: "slot-active-2",
+        clubNameSnapshot: "Benfica",
+        usedFormation: "4-5-1",
+        usedStyle: "Remate de Longe",
+        opponentFormation: "4-3-3A",
+        goalsFor: 1,
+        goalsAgainst: 2,
+      }),
+    ];
+
+    const badge = getTacticHistoryBadge(crossSeasonLog, {
+      usedFormation: "4-3-3B",
+      opponentFormation: "3-3-2-2",
+    });
+    expect(badge?.scope).toBe("matchup");
+    expect(badge?.matches).toBe(2);
+    expect(badge?.label).toBe("Histórico vs 3-3-2-2: 2V-0E-0D · 60% posse");
+
+    const eff = computeFormationStyleEffectiveness(crossSeasonLog);
+    const wing433 = eff.find((r) => r.usedFormation === "4-3-3B");
+    expect(wing433?.matches).toBe(2);
+    expect(wing433?.winRate).toBe(100);
+
+    const discipline = computeRefereeDisciplineMatrix(crossSeasonLog);
+    const redRow = discipline.find((r) => r.refereeColor === "Vermelho");
+    expect(redRow?.matches).toBe(2);
+    expect(redRow?.avgFouls).toBe(8);
+    expect(redRow?.avgYellows).toBe(0.5);
+
+    const review = detectRulesUnderReview(crossSeasonLog);
+    expect(review).toHaveLength(1);
+    expect(review[0]?.usedFormation).toBe("4-5-1");
+    expect(review[0]?.opponentFormation).toBe("4-3-3A");
+    expect(review[0]?.losses).toBe(2);
+  });
 });

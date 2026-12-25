@@ -239,9 +239,16 @@ export function MatchLogView({
                       {outcome.label}
                     </span>
 
-                    {match.slot && (
+                    {match.slot ? (
                       <span className="osm-card-inset rounded-md px-2 py-0.5 font-display text-xs font-bold text-white uppercase">
                         S{match.slot.slotNumber} · {match.slot.clubName}
+                      </span>
+                    ) : (
+                      <span
+                        data-testid="archived-club-badge"
+                        className="rounded-md border border-[#3589B8]/40 bg-[#051B2D]/85 px-2 py-0.5 font-display text-xs font-bold text-sky-200/85 uppercase"
+                      >
+                        Arquivo · {match.clubNameSnapshot ?? "Época anterior"}
                       </span>
                     )}
 
@@ -398,8 +405,10 @@ export function MatchLogView({
                     <MatchReadinessChecklist
                       match={match}
                       simulationTime={
-                        slots.find((s) => s.id === match.slotId)
-                          ?.simulationTime ?? activeSlot?.simulationTime
+                        (match.slotId
+                          ? slots.find((s) => s.id === match.slotId)
+                              ?.simulationTime
+                          : null) ?? activeSlot?.simulationTime
                       }
                       onUpdated={onMatchUpdated}
                     />

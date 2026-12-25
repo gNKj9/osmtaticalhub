@@ -115,7 +115,8 @@ export function CloseResultModal({
                   : "Editar Resultado"}
               </h2>
               <p className="text-xs text-slate-400">
-                {match.slot?.clubName ?? "Clube"} vs {match.opponentName} (
+                {match.slot?.clubName ?? match.clubNameSnapshot ?? "Clube"} vs{" "}
+                {match.opponentName} (
                 {match.usedFormation} vs {match.opponentFormation})
               </p>
             </div>

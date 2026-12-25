@@ -36,8 +36,9 @@ model Slot {
 
 model MatchLog {
   id                String   @id @default(cuid())
-  slotId            String
-  slot              Slot     @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  slotId            String?
+  slot              Slot?    @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  clubNameSnapshot  String?
   createdAt         DateTime @default(now())
   matchDate         DateTime @default(now())
 

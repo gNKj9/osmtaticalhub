@@ -104,6 +104,17 @@ export async function DELETE(_request: Request, context: RouteContext) {
     }
 
     await prisma.$transaction(async (tx) => {
+      // Preserve club name snapshot on all MatchLogs before slot deletion (onDelete: SetNull)
+      await tx.matchLog.updateMany({
+        where: {
+          slotId: id,
+          clubNameSnapshot: null,
+        },
+        data: {
+          clubNameSnapshot: existing.clubName,
+        },
+      });
+
       await tx.slot.delete({ where: { id } });
 
       if (existing.isActive) {
