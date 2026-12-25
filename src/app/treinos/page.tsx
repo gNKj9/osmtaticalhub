@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Bell, Timer, Users } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, Bell, CheckCircle2, Clock, Timer, Users } from "lucide-react";
 import { useSlots } from "@/context/slot-context";
 import {
   evaluateSessionState,
@@ -10,6 +10,9 @@ import {
   TRAINING_EVENT_MODES,
   type TrainingEventMode,
 } from "@/lib/training-engine";
+import { calculateTrainingCutoff } from "@/lib/squad-optimizer";
+import { findNextPendingMatchForSlot } from "@/lib/pending-match-context";
+import type { MatchLogDTO } from "@/lib/match-validation";
 import type {
   TrainingConfigDTO,
   TrainingQueuePlayerDTO,
@@ -39,6 +42,8 @@ export default function TreinosPage() {
   const [showAllSlots, setShowAllSlots] = useState(true);
   const [sessions, setSessions] = useState<TrainingSessionDTO[]>([]);
   const [queue, setQueue] = useState<TrainingQueuePlayerDTO[]>([]);
+  const [pendingMatches, setPendingMatches] = useState<MatchLogDTO[]>([]);
+  const [nowTick, setNowTick] = useState<Date>(() => new Date());
   const [config, setConfig] = useState<TrainingConfigDTO>(DEFAULT_CONFIG);
   const [telegramTokenConfigured, setTelegramTokenConfigured] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -124,6 +129,38 @@ export default function TreinosPage() {
   useEffect(() => {
     void refreshAll();
   }, [refreshAll]);
+
+  useEffect(() => {
+    fetch("/api/matches?status=PENDING", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { matches?: MatchLogDTO[] } | null) => {
+        if (data?.matches) setPendingMatches(data.matches);
+      })
+      .catch(() => {
+        // Non-blocking pending matches load
+      });
+  }, []);
+
+  useEffect(() => {
+    const id = setInterval(() => setNowTick(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const cutoffSlot = activeSlot ?? slots[0] ?? null;
+  const nextPendingForCutoff = useMemo(
+    () => findNextPendingMatchForSlot(pendingMatches, cutoffSlot?.id ?? null),
+    [pendingMatches, cutoffSlot]
+  );
+
+  const trainingCutoff = useMemo(() => {
+    if (!cutoffSlot) return null;
+    return calculateTrainingCutoff({
+      simulationTime: cutoffSlot.simulationTime,
+      matchDate: nextPendingForCutoff?.matchDate ?? null,
+      eventMode: config.eventMode,
+      now: nowTick,
+    });
+  }, [cutoffSlot, nextPendingForCutoff, config.eventMode, nowTick]);
 
   // Automatic Web Notification & Telegram dispatch
   useEffect(() => {
@@ -371,6 +408,82 @@ export default function TreinosPage() {
           </button>
         </div>
       </section>
+
+      {/* Training Cutoff Clock Banner (Safe Window for Starters vs Reserves Only) */}
+      {trainingCutoff && cutoffSlot && (
+        <section
+          data-testid="training-cutoff-banner"
+          className={`osm-card flex flex-col justify-between gap-3 border p-4 sm:flex-row sm:items-center ${
+            trainingCutoff.status === "OPEN_FOR_STARTERS"
+              ? "border-[#4CC827]/60 bg-[#4CC827]/10"
+              : "border-[#FFB020]/65 bg-[#FFB020]/12"
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <span
+              className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+                trainingCutoff.status === "OPEN_FOR_STARTERS"
+                  ? "border-[#4CC827]/60 bg-[#4CC827]/20 text-[#9CF881]"
+                  : "border-[#FFB020]/65 bg-[#FFB020]/20 text-[#FFD57A]"
+              }`}
+            >
+              {trainingCutoff.status === "OPEN_FOR_STARTERS" ? (
+                <CheckCircle2 className="h-5 w-5" />
+              ) : (
+                <AlertTriangle className="h-5 w-5" />
+              )}
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-display text-xs font-extrabold tracking-wider text-[#F5B82E] uppercase">
+                  Relógio de Corte de Treinos · {cutoffSlot.clubName}
+                </span>
+                <span
+                  data-testid="training-cutoff-status-badge"
+                  className={`rounded-md border px-2 py-0.5 font-display text-[10px] font-extrabold tracking-wider uppercase ${
+                    trainingCutoff.status === "OPEN_FOR_STARTERS"
+                      ? "border-[#4CC827]/60 bg-[#4CC827]/20 text-[#9CF881]"
+                      : "border-[#FFB020]/65 bg-[#FFB020]/20 text-amber-100"
+                  }`}
+                >
+                  {trainingCutoff.status === "OPEN_FOR_STARTERS"
+                    ? "Aberto a Titulares"
+                    : "Apenas Reservas Fora dos 18"}
+                </span>
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-sky-100/90">
+                {trainingCutoff.summaryText}
+                {nextPendingForCutoff
+                  ? ` (Próximo jogo: vs ${nextPendingForCutoff.opponentName})`
+                  : ""}
+              </p>
+            </div>
+          </div>
+
+          <div className="osm-card-inset flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-2.5">
+            <Clock className="h-4 w-4 shrink-0 text-[#38C4FF]" />
+            <div>
+              <span className="block font-display text-[10px] font-bold tracking-wider text-sky-200/75 uppercase">
+                {trainingCutoff.status === "OPEN_FOR_STARTERS"
+                  ? `Corte às ${trainingCutoff.cutoffTimeFormatted} · Falta`
+                  : `Corte fechou às ${trainingCutoff.cutoffTimeFormatted}`}
+              </span>
+              <span
+                data-testid="training-cutoff-countdown"
+                className={`font-display text-2xl font-extrabold font-mono-tabular ${
+                  trainingCutoff.status === "OPEN_FOR_STARTERS"
+                    ? "text-[#9CF881]"
+                    : "text-[#FFB020]"
+                }`}
+              >
+                {trainingCutoff.status === "OPEN_FOR_STARTERS"
+                  ? trainingCutoff.remainingUntilCutoffFormatted
+                  : `Jogo ${trainingCutoff.kickoffTimeFormatted}`}
+              </span>
+            </div>
+          </div>
+        </section>
+      )}
 
       {subView === "zero-downtime" && (
         <ZeroDowntimeView

@@ -31,6 +31,7 @@ model Slot {
   transfers           TransferTrade[]
   trainings           TrainingSession[]
   trainingQueue       TrainingQueuePlayer[]
+  squadPlayers        SquadPlayer[]
 }
 
 model MatchLog {
@@ -189,4 +190,27 @@ model TacticMetaOverride {
 
   @@unique([rivalFormation, strengthTier])
   @@index([rivalFormation])
+}
+
+model SquadPlayer {
+  id          String   @id @default(cuid())
+  slotId      String
+  slot        Slot     @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  name        String
+  position    String   // "GR" | "DE" | "DC" | "DD" | "MCD" | "MC" | "ME" | "MD" | "MCO" | "EE" | "PL" | "ED"
+  sector      String   // "GR" | "DEF" | "MED" | "ATA"
+  attack      Int
+  defense     Int
+  overall     Int
+  age         Int
+  condition   Int      @default(100)
+  isListed    Boolean  @default(false)
+  isTraining  Boolean  @default(false)
+  isSuspended Boolean  @default(false)
+  isInjured   Boolean  @default(false)
+  nationality String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([slotId, sector, overall])
 }

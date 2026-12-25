@@ -58,6 +58,7 @@ import {
   type Venue,
 } from "@/lib/tactics-types";
 import type { MatchLogDTO, SourcePreset } from "@/lib/match-validation";
+import type { SquadPlayerDTO } from "@/lib/squad-validation";
 import { TacticResultCard } from "@/components/tactics/tactic-result-card";
 import { TacticCoherenceSandbox } from "@/components/tactics/tactic-coherence-sandbox";
 import { MetaPackModal } from "@/components/tactics/meta-pack-modal";
@@ -114,6 +115,7 @@ export default function ContraTaticasPage() {
   const [subView, setSubView] = useState<SubView>("calculator");
   const [matches, setMatches] = useState<MatchLogDTO[]>([]);
   const [matchesLoading, setMatchesLoading] = useState(true);
+  const [squadPlayers, setSquadPlayers] = useState<SquadPlayerDTO[]>([]);
   const [overrides, setOverrides] = useState<TacticMetaOverrideDTO[]>([]);
   const [metaPackModalOpen, setMetaPackModalOpen] = useState(false);
   const [openNogueiraDirectly, setOpenNogueiraDirectly] = useState(false);
@@ -379,6 +381,27 @@ export default function ContraTaticasPage() {
     void refreshMatches();
     void refreshOverrides();
   }, [refreshMatches, refreshOverrides]);
+
+  useEffect(() => {
+    if (!activeSlot) {
+      setSquadPlayers([]);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/slots/${activeSlot.id}/squad`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { players?: SquadPlayerDTO[] } | null) => {
+        if (!cancelled && data?.players) {
+          setSquadPlayers(data.players);
+        }
+      })
+      .catch(() => {
+        // Non-blocking squad load
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSlot]);
 
   const pendingCount = useMemo(
     () => matches.filter((m) => m.status === "PENDING").length,
@@ -1215,6 +1238,7 @@ export default function ContraTaticasPage() {
               learningLoop={learningLoop}
               matches={matches}
               rulesUnderReview={rulesUnderReview}
+              squadPlayers={squadPlayers}
               hasActiveOverride={hasActiveOverride}
               sectorContext={{
                 ownDefRating:

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Shield, Swords } from "lucide-react";
+import { LogOut, Shield, Swords, Users } from "lucide-react";
 import { useSlots } from "@/context/slot-context";
 import { TopSlotSelector } from "@/components/layout/top-slot-selector";
 import { ManagerProfilePopover } from "@/components/layout/manager-profile-popover";
@@ -20,6 +20,12 @@ const NAV_ITEMS = [
     label: "SLOTS",
     shortLabel: "SLOTS",
     kind: "slots",
+  },
+  {
+    href: "/plantel",
+    label: "PLANTEL",
+    shortLabel: "PLANTEL",
+    kind: "squad",
   },
   {
     href: "/contra-taticas",
@@ -54,6 +60,14 @@ function NavTabIcon({
         <Shield
           className={`h-4 w-4 shrink-0 ${
             active ? "text-[#F5B82E]" : "text-amber-300/80"
+          }`}
+        />
+      );
+    case "squad":
+      return (
+        <Users
+          className={`h-4 w-4 shrink-0 ${
+            active ? "text-[#4CC827]" : "text-emerald-300/80"
           }`}
         />
       );
@@ -336,7 +350,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Navegação mobile"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-[#3589B8]/55 bg-gradient-to-b from-[#0B3957]/96 to-[#051D30]/98 shadow-[0_-6px_22px_rgba(0,0,0,0.5)] backdrop-blur-md lg:hidden"
       >
-        <div className="grid grid-cols-4 px-1 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <div className="grid grid-cols-5 px-1 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           {NAV_ITEMS.map((item) => {
             const active = pathname.startsWith(item.href);
             const showAlertDot =
@@ -346,25 +360,25 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 transition ${
+                className={`relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1.5 transition ${
                   active
                     ? "text-[#FFB020]"
                     : "text-sky-100/75 hover:text-white"
                 }`}
               >
                 {active && (
-                  <span className="absolute top-0 left-3 right-3 h-[3px] rounded-full bg-[#FFB020]" />
+                  <span className="absolute top-0 left-2 right-2 h-[3px] rounded-full bg-[#FFB020]" />
                 )}
-                <span className="relative flex h-6 w-10 items-center justify-center">
+                <span className="relative flex h-6 w-9 items-center justify-center">
                   <NavTabIcon kind={item.kind} active={active} />
                   {showAlertDot && (
-                    <span className="absolute top-0 right-1.5 flex h-2.5 w-2.5">
+                    <span className="absolute top-0 right-1 flex h-2.5 w-2.5">
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
                       <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-rose-500" />
                     </span>
                   )}
                 </span>
-                <span className="w-full truncate text-center font-display text-[11px] font-bold tracking-wider uppercase">
+                <span className="w-full truncate text-center font-display text-[10px] font-bold tracking-wide uppercase">
                   {item.shortLabel}
                 </span>
               </Link>

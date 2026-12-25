@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import {
   AlertTriangle,
   Award,
   CalendarPlus,
+  CheckCircle2,
   Flame,
   History,
   Info,
@@ -13,6 +15,7 @@ import {
   Sliders,
   Sparkles,
   Swords,
+  Users,
 } from "lucide-react";
 import {
   evaluateTacticCoherence,
@@ -29,6 +32,12 @@ import {
   type RuleUnderReviewAlert,
   type TacticHistoryBadge,
 } from "@/lib/learning-loop";
+import {
+  getFormationVariantSuggestions,
+  optimizeLineupForFormation,
+  validateForwardsSupportRule,
+} from "@/lib/squad-optimizer";
+import type { SquadPlayerDTO } from "@/lib/squad-validation";
 import type { MatchLogDTO, SourcePreset } from "@/lib/match-validation";
 import type {
   AggressionLevel,
@@ -409,6 +418,7 @@ export function TacticResultCard({
   learningLoop = null,
   matches = [],
   rulesUnderReview = [],
+  squadPlayers = [],
   sectorContext,
   hasActiveOverride = false,
   onLogMatch,
@@ -417,6 +427,7 @@ export function TacticResultCard({
   learningLoop?: LearningLoopResult | null;
   matches?: readonly MatchLogDTO[];
   rulesUnderReview?: readonly RuleUnderReviewAlert[];
+  squadPlayers?: readonly SquadPlayerDTO[];
   sectorContext?: {
     ownDefRating?: number | null;
     opponentAttRating?: number | null;
@@ -426,6 +437,20 @@ export function TacticResultCard({
 }) {
   const { primary, conservative, offensive, alerts, appliedModifiers, profileUsed, input } =
     recommendation;
+
+  const primaryForwardsValidation =
+    squadPlayers.length > 0 &&
+    primary.lineInstructions.attack === "Apoiar Meio-Campo"
+      ? validateForwardsSupportRule(
+          optimizeLineupForFormation(squadPlayers, primary.formation, {
+            excludeListed: true,
+          }).starters
+        )
+      : null;
+
+  const compareXiHref = `/plantel?formations=${getFormationVariantSuggestions(
+    primary.formation
+  ).join(",")}`;
 
   const primaryHistory = getTacticHistoryBadge(matches, {
     usedFormation: primary.formation,
@@ -798,17 +823,52 @@ export function TacticResultCard({
               </div>
             )}
 
-            {onLogMatch && (
-              <button
-                type="button"
-                onClick={() => onLogMatch(primary, "principal")}
-                data-testid="log-match-primary"
-                className="osm-pill-amber flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 font-display text-sm font-extrabold tracking-wider uppercase transition"
+            {/* Real DEF > 20 Validation Badge from /plantel */}
+            {primaryForwardsValidation &&
+              primaryForwardsValidation.status !== "NO_DATA" && (
+                <div
+                  data-testid="real-def20-badge-primary"
+                  className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs leading-relaxed ${
+                    primaryForwardsValidation.status === "VALID"
+                      ? "border-[#4CC827]/55 bg-[#4CC827]/12 text-[#B6FBA0]"
+                      : "border-[#FFB020]/60 bg-[#FFB020]/15 text-amber-100"
+                  }`}
+                >
+                  {primaryForwardsValidation.status === "VALID" ? (
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4CC827]" />
+                  ) : (
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#FFB020]" />
+                  )}
+                  <div>
+                    <span className="font-display font-extrabold tracking-wider uppercase">
+                      Validação Plantel (DEF &gt; 20):{" "}
+                    </span>
+                    <span>{primaryForwardsValidation.message}</span>
+                  </div>
+                </div>
+              )}
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              {onLogMatch && (
+                <button
+                  type="button"
+                  onClick={() => onLogMatch(primary, "principal")}
+                  data-testid="log-match-primary"
+                  className="osm-pill-amber flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 font-display text-sm font-extrabold tracking-wider uppercase transition"
+                >
+                  <CalendarPlus className="h-4 w-4" />
+                  <span>Agendar / Registar Jogo com esta Tática</span>
+                </button>
+              )}
+              <Link
+                href={compareXiHref}
+                data-testid="compare-xi-plantel-link"
+                className="osm-pill-cyan inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 font-display text-xs font-extrabold tracking-wider uppercase transition"
               >
-                <CalendarPlus className="h-4 w-4" />
-                <span>Agendar / Registar Jogo com esta Tática</span>
-              </button>
-            )}
+                <Users className="h-4 w-4" />
+                <span>Comparar XI em /plantel</span>
+              </Link>
+            </div>
           </div>
         </div>
       </section>
